@@ -10,17 +10,31 @@ function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState('');
 
   function handleLogin(e) {
     e.preventDefault();
 
-    const cleanEmail = email.trim().toLowerCase();
+    setFormError('');
 
-    if (!cleanEmail || !password) {
-      setError('Please enter email and password.');
-      return;
+    const cleanEmail = email.trim().toLowerCase();
+    const errors = {};
+
+    if (!cleanEmail) {
+      errors.email = 'Email address is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      errors.email = 'Please enter a valid email address.';
     }
+
+    if (!password) {
+      errors.password = 'Password is required.';
+    }
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) return;
 
     // Admin Login
     if (
@@ -28,13 +42,11 @@ function Login() {
       password === 'Admin@123'
     ) {
       login('admin');
-
-      setError('');
       navigate('/', { replace: true });
       return;
     }
 
-    // Find the actual registered user
+    // Find registered user
     const currentUser = users.find(
       user =>
         user.email?.trim().toLowerCase() === cleanEmail &&
@@ -42,48 +54,93 @@ function Login() {
     );
 
     if (!currentUser) {
-      setError('Invalid email or password.');
+      setFormError('Invalid email or password.');
       return;
     }
 
     // Check account status
     if (currentUser.status !== 'Active') {
-      setError('Your account is inactive. Please contact Admin.');
+      setFormError(
+        'Your account is inactive. Please contact Admin.'
+      );
       return;
     }
 
-    // Save actual logged-in user's ID
     login('user', currentUser.id);
-
-    setError('');
     navigate('/user-panel', { replace: true });
+  }
+
+  function handleEmailChange(e) {
+    setEmail(e.target.value);
+
+    setFieldErrors(prev => ({
+      ...prev,
+      email: ''
+    }));
+
+    setFormError('');
+  }
+
+  function handlePasswordChange(e) {
+    setPassword(e.target.value);
+
+    setFieldErrors(prev => ({
+      ...prev,
+      password: ''
+    }));
+
+    setFormError('');
   }
 
   return (
     <div className="login-page">
-      <form className="login-card" onSubmit={handleLogin}>
+      <form
+        className="login-card"
+        onSubmit={handleLogin}
+        noValidate
+      >
         <h1>Welcome Back!</h1>
         <p>Please login to continue.</p>
 
-        <label>Email Address</label>
-        <input
-          type="email"
-          placeholder="Enter your email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          required
-        />
+        <div className={`register-field ${fieldErrors.email ? 'has-error' : ''}`}>
+          <label>Email Address</label>
 
-        <label>Password</label>
-        <PasswordInput
-          placeholder="Enter your password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          required
-          autoComplete="current-password"
-        />
+          <input
+            type="email"
+            placeholder="Enter your email"
+            value={email}
+            onChange={handleEmailChange}
+          />
 
-        {error && <p className="login-error">{error}</p>}
+          {fieldErrors.email && (
+            <small className="field-error">
+              {fieldErrors.email}
+            </small>
+          )}
+        </div>
+
+        <div className={`register-field ${fieldErrors.password ? 'has-error' : ''}`}>
+          <label>Password</label>
+
+          <div className="field-control">
+            <PasswordInput
+              placeholder="Enter your password"
+              value={password}
+              onChange={handlePasswordChange}
+              autoComplete="current-password"
+            />
+          </div>
+
+          {fieldErrors.password && (
+            <small className="field-error">
+              {fieldErrors.password}
+            </small>
+          )}
+        </div>
+
+        {formError && (
+          <p className="login-error">{formError}</p>
+        )}
 
         <button type="submit">Login</button>
 

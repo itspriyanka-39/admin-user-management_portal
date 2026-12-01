@@ -32,7 +32,7 @@ function MyProfile() {
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [passwordMessage, setPasswordMessage] = useState('');
-  const [passwordError, setPasswordError] = useState('');
+  const [passwordErrors, setPasswordErrors] = useState({});
 
   if (!currentUser) {
     return <p>User details not found.</p>;
@@ -95,39 +95,53 @@ function MyProfile() {
     setMessage('Profile updated successfully!');
   }
 
+  function updatePasswordField(field, value) {
+    if (field === 'currentPassword') setCurrentPassword(value);
+    if (field === 'newPassword') setNewPassword(value);
+    if (field === 'confirmPassword') setConfirmPassword(value);
+
+    setPasswordErrors(prev => ({
+      ...prev,
+      [field]: ''
+    }));
+
+    setPasswordMessage('');
+  }
+
   function handlePasswordChange(e) {
     e.preventDefault();
 
     setPasswordMessage('');
-    setPasswordError('');
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordError('Please fill all password fields.');
-      return;
+    const errors = {};
+
+    if (!currentPassword.trim()) {
+      errors.currentPassword = 'Current password is required.';
+    } else if (currentUser.password !== currentPassword) {
+      errors.currentPassword = 'Current password is incorrect.';
+    }
+
+    if (!newPassword.trim()) {
+      errors.newPassword = 'New password is required.';
+    } else if (newPassword.length < 6) {
+      errors.newPassword = 'Password must be at least 6 characters.';
+    } else if (newPassword === currentPassword) {
+      errors.newPassword = 'New password must be different.';
+    }
+
+    if (!confirmPassword.trim()) {
+      errors.confirmPassword = 'Please confirm your new password.';
+    } else if (newPassword !== confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match.';
     }
 
     if (!currentUser.password) {
-      setPasswordError('Password is not configured for this account.');
-      return;
+      errors.currentPassword = 'Password is not configured for this account.';
     }
 
-    if (currentUser.password !== currentPassword) {
-      setPasswordError('Current password is incorrect.');
-      return;
-    }
+    setPasswordErrors(errors);
 
-    if (newPassword.length < 6) {
-      setPasswordError('Password must be at least 6 characters.');
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setPasswordError('Passwords do not match.');
-      return;
-    }
-
-    if (newPassword === currentPassword) {
-      setPasswordError('New password must be different.');
+    if (Object.keys(errors).length > 0) {
       return;
     }
 
@@ -142,6 +156,7 @@ function MyProfile() {
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
+    setPasswordErrors({});
     setPasswordMessage('Password changed successfully!');
     setShowPasswordForm(false);
   }
@@ -151,7 +166,7 @@ function MyProfile() {
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
-    setPasswordError('');
+    setPasswordErrors({});
     setPasswordMessage('');
   }
 
@@ -272,10 +287,11 @@ function MyProfile() {
 
           {!showPasswordForm && (
             <button
+              type="button"
               className="change-password-link"
               onClick={() => {
                 setPasswordMessage('');
-                setPasswordError('');
+                setPasswordErrors({});
                 setShowPasswordForm(true);
               }}
             >
@@ -294,42 +310,66 @@ function MyProfile() {
           <form
             onSubmit={handlePasswordChange}
             className="password-form"
+            noValidate
           >
             <h3>Update Your Password</h3>
             <p>Enter your current password and choose a new one.</p>
 
-            {passwordError && (
-              <p className="profile-error">{passwordError}</p>
-            )}
-
-            <div className="profile-field">
+            <div className={`profile-field ${passwordErrors.currentPassword ? 'has-error' : ''}`}>
               <label>Current Password</label>
-              <PasswordInput
-                value={currentPassword}
-                onChange={e => setCurrentPassword(e.target.value)}
-                placeholder="Enter current password"
-                autoComplete="current-password"
-              />
+
+              <div className="field-control">
+                <PasswordInput
+                  value={currentPassword}
+                  onChange={e => updatePasswordField('currentPassword', e.target.value)}
+                  placeholder="Enter current password"
+                  autoComplete="current-password"
+                />
+              </div>
+
+              {passwordErrors.currentPassword && (
+                <small className="field-error">
+                  {passwordErrors.currentPassword}
+                </small>
+              )}
             </div>
 
-            <div className="profile-field">
+            <div className={`profile-field ${passwordErrors.newPassword ? 'has-error' : ''}`}>
               <label>New Password</label>
-              <PasswordInput
-                value={newPassword}
-                onChange={e => setNewPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
-                autoComplete="new-password"
-              />
+
+              <div className="field-control">
+                <PasswordInput
+                  value={newPassword}
+                  onChange={e => updatePasswordField('newPassword', e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  autoComplete="new-password"
+                />
+              </div>
+
+              {passwordErrors.newPassword && (
+                <small className="field-error">
+                  {passwordErrors.newPassword}
+                </small>
+              )}
             </div>
 
-            <div className="profile-field">
+            <div className={`profile-field ${passwordErrors.confirmPassword ? 'has-error' : ''}`}>
               <label>Confirm New Password</label>
-              <PasswordInput
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                placeholder="Confirm new password"
-                autoComplete="new-password"
-              />
+
+              <div className="field-control">
+                <PasswordInput
+                  value={confirmPassword}
+                  onChange={e => updatePasswordField('confirmPassword', e.target.value)}
+                  placeholder="Confirm new password"
+                  autoComplete="new-password"
+                />
+              </div>
+
+              {passwordErrors.confirmPassword && (
+                <small className="field-error">
+                  {passwordErrors.confirmPassword}
+                </small>
+              )}
             </div>
 
             <div className="profile-actions">

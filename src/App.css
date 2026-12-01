@@ -25,7 +25,7 @@
 .sidebar {
   width: 250px;
   min-height: 100vh;
-  background: #ffffff;
+  background: #fff;
   border-right: 1px solid #eeeaf5;
   padding: 28px 18px;
   display: flex;
@@ -104,6 +104,77 @@
   border: none;
   color: #777184;
   font-size: 14px;
+  cursor: pointer;
+}
+
+/* Sidebar Logout Card */
+
+.sidebar-logout-card {
+  padding: 14px;
+  margin-top: 25px;
+  background: linear-gradient(135deg, #faf7ff, #fff5f6);
+  border: 1px solid #f0e8f5;
+  border-radius: 14px;
+}
+
+.logout-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.logout-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #ffe9ec;
+  color: #dc6475;
+}
+
+.logout-info h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #393346;
+  font-weight: 600;
+}
+
+.logout-info p {
+  margin: 0;
+  font-size: 10px;
+  color: #9991a3;
+}
+
+.sidebar-logout-card .logout-button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid #f5dadd;
+  border-radius: 9px;
+  background: #fff;
+  color: #d65f70;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.sidebar-logout-card .logout-button:hover {
+  background: #dc6475;
+  border-color: #dc6475;
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(220, 100, 117, 0.18);
+  transform: translateY(-2px);
+}
+
+.sidebar-logout-card .logout-button:active {
+  transform: scale(0.98);
 }
 
 /* ================================
@@ -115,17 +186,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #ffffff;
-  padding: 0 22px;
+  background: #fff;
+  padding: 16px 24px;
   border-radius: 12px;
   border: 1px solid #eeeaf5;
-}
-
-.navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
 }
 
 .navbar-left h3 {
@@ -214,7 +278,7 @@
 }
 
 .stat-card {
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #eeeaf5;
   border-radius: 12px;
   padding: 20px;
@@ -349,7 +413,7 @@
 }
 
 /* ================================
-   USERS HEADER
+   USERS PAGE
 ================================ */
 
 .users-header {
@@ -376,16 +440,13 @@
   justify-content: center;
   gap: 8px;
   background: #8064d9;
-  color: white;
+  color: #fff;
   border: none;
   padding: 12px 17px;
   border-radius: 9px;
   font-size: 13px;
+  cursor: pointer;
 }
-
-/* ================================
-   SUMMARY CARDS
-================================ */
 
 .user-summary {
   display: grid;
@@ -398,7 +459,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  background: #fff;
   border: 1px solid #eeeaf5;
   border-radius: 12px;
   padding: 20px;
@@ -424,14 +485,14 @@
   flex-shrink: 0;
 }
 
-/* Users page card colours */
-
-.total-users-icon {
+.total-users-icon,
+.total-requests-icon {
   background: #eee9ff;
   color: #8064d9;
 }
 
-.active-users-icon {
+.active-users-icon,
+.resolved-requests-icon {
   background: #e3f8ed;
   color: #329967;
 }
@@ -439,13 +500,6 @@
 .inactive-users-icon {
   background: #fff0e5;
   color: #ed9650;
-}
-
-/* Support Requests card colours */
-
-.total-requests-icon {
-  background: #eee9ff;
-  color: #8064d9;
 }
 
 .pending-requests-icon {
@@ -458,17 +512,10 @@
   color: #5486cf;
 }
 
-.resolved-requests-icon {
-  background: #e3f8ed;
-  color: #329967;
-}
-
-/* ================================
-   TABLE CARD AND TOOLBAR
-================================ */
+/* Users Table */
 
 .users-table-card {
-  background: white;
+  background: #fff;
   border: 1px solid #eeeaf5;
   border-radius: 12px;
   padding: 22px;
@@ -504,7 +551,7 @@
   border: 1px solid #eeeaf5;
   border-radius: 8px;
   padding: 10px;
-  background: white;
+  background: #fff;
   color: #625d70;
 }
 
@@ -585,7 +632,7 @@
 .user-modal {
   width: 100%;
   max-width: 450px;
-  background: white;
+  background: #fff;
   border-radius: 14px;
   padding: 25px;
   max-height: 90vh;
@@ -647,14 +694,10 @@
 
 .cancel-btn {
   border: 1px solid #eeeaf5;
-  background: white;
+  background: #fff;
   padding: 11px 17px;
   border-radius: 8px;
 }
-
-/* ================================
-   SUPPORT REQUEST DETAILS
-================================ */
 
 .request-status-select {
   border: 1px solid #eeeaf5;
@@ -679,101 +722,34 @@
   color: #302b42;
 }
 
+.confirm-modal {
+  max-width: 430px;
+}
+
+.confirm-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.delete-confirm-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 18px;
+  background: #d9485f;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-confirm-btn:hover {
+  background: #bd354b;
+}
+
 /* ================================
-   RESPONSIVE DESIGN
+   LOGIN PAGE
 ================================ */
-
-@media (max-width: 1100px) {
-  .dashboard-tables {
-    grid-template-columns: 1fr;
-  }
-
-  .user-summary {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 1000px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .main-content {
-    padding: 16px;
-  }
-
-  .navbar-search input {
-    width: 140px;
-  }
-
-  .sidebar {
-    width: 200px;
-  }
-}
-
-@media (max-width: 650px) {
-  .users-header {
-    align-items: flex-start;
-    gap: 15px;
-    flex-direction: column;
-  }
-
-  .user-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .users-toolbar {
-    flex-direction: column;
-  }
-
-  .users-search {
-    width: 100%;
-  }
-
-  .navbar {
-    padding: 0 12px;
-  }
-
-  .navbar-right {
-    gap: 10px;
-  }
-
-  .admin-profile span {
-    display: none;
-  }
-
-  .sidebar {
-    width: 65px;
-    padding: 20px 8px;
-  }
-
-  .sidebar-logo h2,
-  .sidebar-logo span,
-  .menu-heading,
-  .menu-link span,
-  .logout-button span {
-    display: none;
-  }
-
-  .sidebar-logo {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .menu-link {
-    justify-content: center;
-    padding: 13px 8px;
-  }
-
-  .stats-grid,
-  .request-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ===== LOGIN PAGE ===== */
 
 .login-page {
   min-height: 100vh;
@@ -788,7 +764,7 @@
   width: 100%;
   max-width: 420px;
   padding: 40px 35px;
-  background: #ffffff;
+  background: #fff;
   border-radius: 18px;
   box-shadow: 0 8px 30px rgba(80, 60, 130, 0.10);
   border: 1px solid #eee9ff;
@@ -841,7 +817,7 @@
   border: none;
   border-radius: 9px;
   background: #8064d9;
-  color: white;
+  color: #fff;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -859,15 +835,24 @@
   text-align: left;
 }
 
-@media (max-width: 480px) {
-  .login-card {
-    padding: 30px 22px;
-  }
-
-  .login-card h1 {
-    font-size: 24px;
-  }
+.login-card .password-toggle {
+  width: auto;
+  padding: 5px;
+  margin: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #746b88;
 }
+
+.login-card .password-toggle:hover {
+  background: #f0ebfa;
+  color: #5d4b91;
+}
+
+/* ================================
+   USER DASHBOARD
+================================ */
 
 .user-panel-page {
   padding: 30px;
@@ -901,7 +886,7 @@
   border: none;
   border-radius: 9px;
   background: #7460b5;
-  color: white;
+  color: #fff;
   cursor: pointer;
 }
 
@@ -909,7 +894,7 @@
 .user-details-card,
 .user-requests-card,
 .user-stat-card {
-  background: white;
+  background: #fff;
   border: 1px solid #eeeaf7;
   border-radius: 14px;
   padding: 22px;
@@ -972,6 +957,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
+  flex-shrink: 0;
 }
 
 .user-stat-icon.purple {
@@ -987,6 +973,11 @@
 .user-stat-icon.green {
   background: #e3f8ed;
   color: #36a56b;
+}
+
+.user-stat-icon.blue {
+  background: #e7f1ff;
+  color: #3975bd;
 }
 
 .user-stat-card h3 {
@@ -1066,22 +1057,133 @@
   padding: 15px 0;
 }
 
-@media (max-width: 700px) {
-  .user-panel-page {
-    padding: 18px;
-  }
+/* My Support Requests Table */
 
-  .user-panel-header {
-    align-items: flex-start;
-  }
-
-  .user-stats-grid,
-  .user-info-grid {
-    grid-template-columns: 1fr;
-  }
+.user-requests-card {
+  width: 100%;
+  margin-top: 28px;
+  padding: 26px;
+  background: #fff;
+  border: 1px solid #eeeaf5;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(65, 48, 100, 0.04);
 }
 
-/* My Profile Page */
+.user-requests-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.user-requests-heading h2 {
+  margin: 0 0 7px;
+  color: #302b42;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.user-requests-heading p {
+  margin: 0;
+  color: #9691a3;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.user-requests-card .table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #f0edf5;
+  border-radius: 12px;
+}
+
+.user-requests-card table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.user-requests-card table thead {
+  background: #f8f6fc;
+}
+
+.user-requests-card table th {
+  padding: 17px 22px;
+  color: #777087;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid #eeeaf5;
+}
+
+.user-requests-card table td {
+  padding: 19px 22px;
+  color: #494456;
+  font-size: 14px;
+  font-weight: 500;
+  border-bottom: 1px solid #f1eef5;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.user-requests-card table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.user-requests-card table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.user-requests-card table tbody tr:hover {
+  background: #faf8ff;
+}
+
+.user-requests-card table th:first-child,
+.user-requests-card table td:first-child {
+  min-width: 220px;
+}
+
+.user-requests-card .user-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.user-requests-card .user-status.pending {
+  color: #a66b16;
+  background: #fff3dc;
+}
+
+.user-requests-card .user-status.in-progress {
+  color: #4777c5;
+  background: #eaf1ff;
+}
+
+.user-requests-card .user-status.resolved {
+  color: #27845d;
+  background: #e5f7ee;
+}
+
+.user-requests-card .no-user-requests {
+  padding: 35px 15px;
+  text-align: center;
+  color: #9691a3;
+  font-size: 14px;
+  background: #faf9fc;
+  border-radius: 12px;
+}
+
+/* ================================
+   MY PROFILE
+================================ */
 
 .profile-main-card {
   display: flex;
@@ -1134,7 +1236,7 @@
   border: none;
   border-radius: 9px;
   background: #8064cf;
-  color: white;
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -1193,7 +1295,7 @@
   padding: 11px 18px;
   border: 1px solid #ded9ec;
   border-radius: 9px;
-  background: white;
+  background: #fff;
   color: #625b75;
   cursor: pointer;
 }
@@ -1272,6 +1374,27 @@
   margin: 0 0 8px;
 }
 
+.password-form .profile-field {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.password-form .profile-field label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.password-form .field-control,
+.password-form .password-input-wrap {
+  width: 100%;
+}
+
+.password-form .profile-field.has-error input {
+  border: 1px solid #dc3545 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08) !important;
+}
+
 .profile-success {
   color: #16834c;
   background: #eaf8f0;
@@ -1290,23 +1413,9 @@
   margin: 12px 0;
 }
 
-@media (max-width: 650px) {
-  .profile-info-grid,
-  .profile-form-grid {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-
-  .profile-actions {
-    flex-wrap: wrap;
-  }
-
-  .security-card {
-    flex-direction: column;
-  }
-}
-
-/* Support Center */
+/* ================================
+   SUPPORT CENTER
+================================ */
 
 .support-center-page {
   padding: 28px;
@@ -1558,33 +1667,7 @@
   max-width: 520px;
 }
 
-@media (max-width: 900px) {
-  .support-user-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .support-center-page {
-    padding: 16px;
-  }
-
-  .support-user-stats,
-  .support-form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .support-form-card,
-  .my-support-requests-card {
-    padding: 17px;
-  }
-
-  .support-center-heading h1 {
-    font-size: 22px;
-  }
-}
-
-/* Support Request Edit Feature */
+/* Support Request Edit */
 
 .support-action-buttons {
   display: flex;
@@ -1638,21 +1721,45 @@
   background: #f7f5fa;
 }
 
-@media (max-width: 600px) {
-  .support-action-buttons {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .support-edit-actions {
-    flex-wrap: wrap;
-  }
-}
+/* ================================
+   REGISTER PAGE
+================================ */
 
 .register-card {
   max-width: 450px;
   max-height: 90vh;
   overflow-y: auto;
+  gap: 0;
+  padding: 28px 32px;
+}
+
+.register-card h1 {
+  margin-bottom: 6px;
+}
+
+.register-card > p {
+  margin-bottom: 18px;
+}
+
+.register-field {
+  width: 100%;
+  margin-bottom: 9px;
+}
+
+.register-field label {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.register-field input,
+.register-field .field-control input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+}
+
+.register-card button {
+  margin-top: 8px;
 }
 
 .register-success {
@@ -1666,7 +1773,7 @@
 
 .register-login-link {
   text-align: center;
-  margin-top: 16px;
+  margin: 12px 0 0;
   font-size: 14px;
 }
 
@@ -1680,18 +1787,21 @@
   text-decoration: underline;
 }
 
+/* ================================
+   PASSWORD INPUT & VALIDATION
+================================ */
 
-
-/* Reusable controls and feedback added for the resubmission */
 .password-input-wrap {
   position: relative;
   display: flex;
   width: 100%;
 }
+
 .password-input-wrap input {
   width: 100%;
   padding-right: 46px !important;
 }
+
 .password-toggle {
   position: absolute;
   right: 10px;
@@ -1704,13 +1814,17 @@
   align-items: center;
   justify-content: center;
   padding: 5px;
+  cursor: pointer;
 }
+
 .field-error {
   display: block;
   color: #c03948;
   font-size: 12px;
-  margin-top: -3px;
+  margin-top: 4px;
+  line-height: 1.3;
 }
+
 .input-error,
 .support-field input.input-error,
 .support-field textarea.input-error,
@@ -1718,24 +1832,44 @@
   border-color: #dc3545 !important;
   box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08) !important;
 }
-.confirm-modal {
-  max-width: 430px;
+
+.password-input-wrap.input-error input {
+  border-color: #dc3545 !important;
 }
-.confirm-modal .modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 22px;
+
+.password-form .profile-field {
+  width: 100%;
+  margin-bottom: 14px;
 }
-.delete-confirm-btn {
-  border: 0;
-  border-radius: 8px;
-  padding: 11px 18px;
-  background: #d9485f;
-  color: #fff;
-  font-weight: 600;
+
+.password-form .profile-field label {
+  display: block;
+  margin-bottom: 6px;
 }
-.delete-confirm-btn:hover { background: #bd354b; }
+
+.password-form .field-control,
+.password-form .password-input-wrap {
+  width: 100%;
+}
+
+.password-form .profile-field.has-error input {
+  border: 1px solid #dc3545 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08) !important;
+}
+
+.password-form .field-error {
+  display: block;
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+/* ================================
+   TOAST MESSAGE
+================================ */
+
 .app-toast {
   position: fixed;
   z-index: 2000;
@@ -1753,245 +1887,63 @@
   border: 1px solid #e7e2f0;
   font-size: 13px;
 }
-.app-toast.success { border-left: 4px solid #269b65; }
-.app-toast.error { border-left: 4px solid #d9485f; }
+
+.app-toast.success {
+  border-left: 4px solid #269b65;
+}
+
+.app-toast.error {
+  border-left: 4px solid #d9485f;
+}
+
 .app-toast button {
   border: 0;
   background: transparent;
   color: #81798e;
   display: inline-flex;
   padding: 2px;
-}
-\n.user-stat-icon.blue { background: #e7f1ff; color: #3975bd; }\n
-.password-input-wrap.input-error input {
-  border-color: #dc3545 !important;
-}
-
-.login-card .password-toggle {
-  width: auto;
-  padding: 5px;
-  margin: 0;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: #746b88;
-}
-.login-card .password-toggle:hover {
-  background: #f0ebfa;
-  color: #5d4b91;
-}
-
-/* Stylish Logout Section */
-
-.sidebar-logout-card {
-  padding: 14px;
-  margin-top: 25px;
-  background: linear-gradient(135deg, #faf7ff, #fff5f6);
-  border: 1px solid #f0e8f5;
-  border-radius: 14px;
-}
-
-.logout-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.logout-icon {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: #ffe9ec;
-  color: #dc6475;
-}
-
-.logout-info h4 {
-  margin: 0 0 4px;
-  font-size: 12px;
-  color: #393346;
-  font-weight: 600;
-}
-
-.logout-info p {
-  margin: 0;
-  font-size: 10px;
-  color: #9991a3;
-}
-
-.sidebar-logout-card .logout-button {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 9px;
-  padding: 11px;
-  border: 1px solid #f5dadd;
-  border-radius: 9px;
-  background: #fff;
-  color: #d65f70;
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
-  transition: all 0.25s ease;
 }
 
-.sidebar-logout-card .logout-button:hover {
-  background: #dc6475;
-  border-color: #dc6475;
-  color: #fff;
-  box-shadow: 0 5px 14px rgba(220, 100, 117, 0.18);
-  transform: translateY(-2px);
+/* ================================
+   RESPONSIVE DESIGN
+================================ */
+
+@media (max-width: 1100px) {
+  .dashboard-tables {
+    grid-template-columns: 1fr;
+  }
+
+  .user-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.sidebar-logout-card .logout-button:active {
-  transform: scale(0.98);
+@media (max-width: 1000px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-/* ===== My Support Requests - Premium Design ===== */
-
-.user-requests-card {
-  width: 100%;
-  margin-top: 28px;
-  padding: 26px;
-  background: #ffffff;
-  border: 1px solid #eeeaf5;
-  border-radius: 16px;
-  box-shadow: 0 4px 18px rgba(65, 48, 100, 0.04);
+@media (max-width: 900px) {
+  .support-user-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
-
-.user-requests-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 22px;
-}
-
-.user-requests-heading h2 {
-  margin: 0 0 7px;
-  color: #302b42;
-  font-size: 21px;
-  font-weight: 700;
-}
-
-.user-requests-heading p {
-  margin: 0;
-  color: #9691a3;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-/* Table wrapper */
-
-.user-requests-card .table-container {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid #f0edf5;
-  border-radius: 12px;
-}
-
-/* Table */
-
-.user-requests-card table {
-  width: 100%;
-  min-width: 600px;
-  border-collapse: separate;
-  border-spacing: 0;
-  text-align: left;
-}
-
-/* Table Header */
-
-.user-requests-card table thead {
-  background: #f8f6fc;
-}
-
-.user-requests-card table th {
-  padding: 17px 22px;
-  color: #777087;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid #eeeaf5;
-}
-
-/* Table Body */
-
-.user-requests-card table td {
-  padding: 19px 22px;
-  color: #494456;
-  font-size: 14px;
-  font-weight: 500;
-  border-bottom: 1px solid #f1eef5;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.user-requests-card table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.user-requests-card table tbody tr {
-  transition: background 0.2s ease;
-}
-
-.user-requests-card table tbody tr:hover {
-  background: #faf8ff;
-}
-
-/* Subject column */
-
-.user-requests-card table th:first-child,
-.user-requests-card table td:first-child {
-  min-width: 220px;
-}
-
-/* Status badges */
-
-.user-requests-card .user-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 13px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.user-requests-card .user-status.pending {
-  color: #a66b16;
-  background: #fff3dc;
-}
-
-.user-requests-card .user-status.in-progress {
-  color: #4777c5;
-  background: #eaf1ff;
-}
-
-.user-requests-card .user-status.resolved {
-  color: #27845d;
-  background: #e5f7ee;
-}
-
-/* Empty state */
-
-.user-requests-card .no-user-requests {
-  padding: 35px 15px;
-  text-align: center;
-  color: #9691a3;
-  font-size: 14px;
-  background: #faf9fc;
-  border-radius: 12px;
-}
-
-/* Mobile responsive */
 
 @media (max-width: 768px) {
+  .main-content {
+    padding: 16px;
+  }
+
+  .navbar-search input {
+    width: 140px;
+  }
+
+  .sidebar {
+    width: 200px;
+  }
+
   .user-requests-card {
     padding: 17px;
     margin-top: 20px;
@@ -2007,3 +1959,130 @@
   }
 }
 
+@media (max-width: 700px) {
+  .user-panel-page {
+    padding: 18px;
+  }
+
+  .user-panel-header {
+    align-items: flex-start;
+  }
+
+  .user-stats-grid,
+  .user-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .users-header {
+    align-items: flex-start;
+    gap: 15px;
+    flex-direction: column;
+  }
+
+  .user-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .users-toolbar {
+    flex-direction: column;
+  }
+
+  .users-search {
+    width: 100%;
+  }
+
+  .navbar {
+    padding: 0 12px;
+  }
+
+  .navbar-right {
+    gap: 10px;
+  }
+
+  .admin-profile span {
+    display: none;
+  }
+
+  .sidebar {
+    width: 65px;
+    padding: 20px 8px;
+  }
+
+  .sidebar-logo h2,
+  .sidebar-logo span,
+  .menu-heading,
+  .menu-link span,
+  .logout-button span {
+    display: none;
+  }
+
+  .sidebar-logo {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .menu-link {
+    justify-content: center;
+    padding: 13px 8px;
+  }
+
+  .stats-grid,
+  .request-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-info-grid,
+  .profile-form-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .profile-actions {
+    flex-wrap: wrap;
+  }
+
+  .security-card {
+    flex-direction: column;
+  }
+
+  .support-action-buttons {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .support-edit-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .support-center-page {
+    padding: 16px;
+  }
+
+  .support-user-stats,
+  .support-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .support-form-card,
+  .my-support-requests-card {
+    padding: 17px;
+  }
+
+  .support-center-heading h1 {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 30px 22px;
+  }
+
+  .login-card h1 {
+    font-size: 24px;
+  }
+}
