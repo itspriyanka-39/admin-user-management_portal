@@ -16,56 +16,68 @@ function Register() {
     confirmPassword: ''
   });
 
-  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [success, setSuccess] = useState('');
 
   function handleChange(e) {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+
+    setFieldErrors(prev => ({
+      ...prev,
+      [name]: ''
+    }));
   }
 
   function handleRegister(e) {
     e.preventDefault();
+    setSuccess('');
 
     const name = formData.name.trim();
     const email = formData.email.trim().toLowerCase();
     const phone = formData.phone.trim();
 
-    if (!name || !email || !phone || !formData.password || !formData.confirmPassword) {
-      setError('Please fill all fields.');
-      return;
+    const errors = {};
+
+    if (!name) {
+      errors.name = 'Full name is required.';
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Please enter a valid email address.');
-      return;
+    if (!email) {
+      errors.email = 'Email address is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = 'Please enter a valid email address.';
+    } else if (
+      users.some(user => user.email.trim().toLowerCase() === email)
+    ) {
+      errors.email = 'This email is already registered.';
     }
 
-    if (!/^\d{10}$/.test(phone)) {
-      setError('Phone number must contain 10 digits.');
-      return;
+    if (!phone) {
+      errors.phone = 'Phone number is required.';
+    } else if (!/^\d{10}$/.test(phone)) {
+      errors.phone = 'Phone number must contain 10 digits.';
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
+    if (!formData.password) {
+      errors.password = 'Password is required.';
+    } else if (formData.password.length < 6) {
+      errors.password = 'Password must be at least 6 characters.';
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match.');
-      return;
+    if (!formData.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password.';
+    } else if (formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match.';
     }
 
-    const emailExists = users.some(
-      user => user.email.trim().toLowerCase() === email
-    );
+    setFieldErrors(errors);
 
-    if (emailExists) {
-      setError('This email is already registered.');
-      return;
-    }
+    if (Object.keys(errors).length > 0) return;
 
     const newUser = {
       id: Date.now(),
@@ -88,9 +100,7 @@ function Register() {
       confirmPassword: ''
     });
 
-    setTimeout(() => {
-      navigate('/login');
-    }, 1200);
+    setTimeout(() => navigate('/login'), 1200);
   }
 
   return (
@@ -99,53 +109,81 @@ function Register() {
         <h1>Create Account</h1>
         <p>Register to access your user panel.</p>
 
-        <label>Full Name</label>
-        <input
-          type="text"
-          name="name"
-          placeholder="Enter your full name"
-          value={formData.name}
-          onChange={handleChange}
-        />
+        <div className={`register-field ${fieldErrors.name ? 'has-error' : ''}`}>
+          <label>Full Name</label>
+          <input
+            type="text"
+            name="name"
+            placeholder="Enter your full name"
+            value={formData.name}
+            onChange={handleChange}
+          />
+          {fieldErrors.name && (
+            <small className="field-error">{fieldErrors.name}</small>
+          )}
+        </div>
 
-        <label>Email Address</label>
-        <input
-          type="email"
-          name="email"
-          placeholder="Enter your email"
-          value={formData.email}
-          onChange={handleChange}
-        />
+        <div className={`register-field ${fieldErrors.email ? 'has-error' : ''}`}>
+          <label>Email Address</label>
+          <input
+            type="email"
+            name="email"
+            placeholder="Enter your email"
+            value={formData.email}
+            onChange={handleChange}
+          />
+          {fieldErrors.email && (
+            <small className="field-error">{fieldErrors.email}</small>
+          )}
+        </div>
 
-        <label>Phone Number</label>
-        <input
-          type="tel"
-          name="phone"
-          placeholder="Enter 10-digit phone number"
-          value={formData.phone}
-          onChange={handleChange}
-          maxLength="10"
-        />
+        <div className={`register-field ${fieldErrors.phone ? 'has-error' : ''}`}>
+          <label>Phone Number</label>
+          <input
+            type="tel"
+            name="phone"
+            placeholder="Enter 10-digit phone number"
+            value={formData.phone}
+            onChange={handleChange}
+            maxLength="10"
+          />
+          {fieldErrors.phone && (
+            <small className="field-error">{fieldErrors.phone}</small>
+          )}
+        </div>
 
-        <label>Password</label>
-        <PasswordInput
-          name="password"
-          placeholder="Create password"
-          value={formData.password}
-          onChange={handleChange}
-          autoComplete="new-password"
-        />
+        <div className={`register-field ${fieldErrors.password ? 'has-error' : ''}`}>
+          <label>Password</label>
+          <div className="field-control">
+            <PasswordInput
+              name="password"
+              placeholder="Create password"
+              value={formData.password}
+              onChange={handleChange}
+              autoComplete="new-password"
+            />
+          </div>
+          {fieldErrors.password && (
+            <small className="field-error">{fieldErrors.password}</small>
+          )}
+        </div>
 
-        <label>Confirm Password</label>
-        <PasswordInput
-          name="confirmPassword"
-          placeholder="Confirm password"
-          value={formData.confirmPassword}
-          onChange={handleChange}
-          autoComplete="new-password"
-        />
+        <div className={`register-field ${fieldErrors.confirmPassword ? 'has-error' : ''}`}>
+          <label>Confirm Password</label>
+          <div className="field-control">
+            <PasswordInput
+              name="confirmPassword"
+              placeholder="Confirm password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              autoComplete="new-password"
+            />
+          </div>
+          {fieldErrors.confirmPassword && (
+            <small className="field-error">{fieldErrors.confirmPassword}</small>
+          )}
+        </div>
 
-        {error && <p className="login-error">{error}</p>}
         {success && <p className="register-success">{success}</p>}
 
         <button type="submit">Create Account</button>
