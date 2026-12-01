@@ -1,54 +1,41 @@
 
 import { useState } from 'react';
+import useDebounce from '../hooks/useDebounce';
+import ConfirmModal from '../components/ConfirmModal';
+import SearchBox from '../components/SearchBox';
 import { useAppContext } from '../context/AppContext';
-import {   Search,
-  Eye,
+import {   Eye,
   MessageSquare,
   Clock3,
   CheckCircle} from 'lucide-react';
 function SupportRequests() {
-  const { requests, setRequests, search: globalSearch } = useAppContext();
+  const { requests, setRequests, search: globalSearch, notify } = useAppContext();
 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
   const [selectedRequest, setSelectedRequest] = useState(null);
-const filteredRequests = requests.filter(request => {
-  const localSearch = search.trim().toLowerCase();
-  const navbarSearch = globalSearch.trim().toLowerCase();
+  const [statusChange, setStatusChange] = useState(null);
+  const debouncedLocalSearch = useDebounce(search);
+  const debouncedGlobalSearch = useDebounce(globalSearch);
+const activeSearch = (debouncedLocalSearch || debouncedGlobalSearch).trim().toLowerCase();
+  const filteredRequests = requests.filter(request => {
+    const matchesSearch = !activeSearch ||
+      request.userName.toLowerCase().includes(activeSearch) ||
+      request.subject.toLowerCase().includes(activeSearch);
+    return matchesSearch && (filter === 'All' || request.status === filter);
+  });
 
-  const matchesLocalSearch =
-    request.userName.toLowerCase().includes(localSearch) ||
-    request.subject.toLowerCase().includes(localSearch);
-
-  const matchesGlobalSearch =
-    request.userName.toLowerCase().includes(navbarSearch) ||
-    request.subject.toLowerCase().includes(navbarSearch);
-
-  const matchesSearch =
-    (localSearch === '' && navbarSearch === '') ||
-    (localSearch !== '' && matchesLocalSearch) ||
-    (navbarSearch !== '' && matchesGlobalSearch);
-
-  const matchesFilter =
-    filter === 'All' || request.status === filter;
-
-  return matchesSearch && matchesFilter;
-});
-
-  function updateStatus(id, newStatus) {
-    const confirmed = window.confirm(
-      'Are you sure you want to update this request status?'
-    );
-
-    if (!confirmed) return;
-
+  function updateStatus() {
+    if (!statusChange) return;
     setRequests(previousRequests =>
       previousRequests.map(request =>
-        request.id === id
-          ? { ...request, status: newStatus }
+        request.id === statusChange.id
+          ? { ...request, status: statusChange.status }
           : request
       )
     );
+    notify('Support request status updated.');
+    setStatusChange(null);
   }
 
   return (
@@ -107,15 +94,7 @@ const filteredRequests = requests.filter(request => {
 
       <div className="users-table-card">
         <div className="users-toolbar">
-          <div className="users-search">
-            <Search size={18} />
-            <input
-              type="text"
-              placeholder="Search by user or subject..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search by user or subject..." />
 
           <select
             value={filter}
@@ -154,7 +133,7 @@ const filteredRequests = requests.filter(request => {
                         className="request-status-select"
                         value={request.status}
                         onChange={e =>
-                          updateStatus(request.id, e.target.value)
+                          setStatusChange({ id: request.id, status: e.target.value })
                         }
                       >
                         <option value="Pending">Pending</option>
@@ -212,6 +191,15 @@ const filteredRequests = requests.filter(request => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(statusChange)}
+        title="Update request status?"
+        message={statusChange ? `Change this request status to ${statusChange.status}?` : ''}
+        confirmText="Update"
+        onCancel={() => setStatusChange(null)}
+        onConfirm={updateStatus}
+      />
     </div>
   );
 }

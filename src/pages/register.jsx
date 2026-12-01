@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
+import PasswordInput from '../components/PasswordInput';
 
 function Register() {
   const navigate = useNavigate();
@@ -127,21 +128,21 @@ function Register() {
         />
 
         <label>Password</label>
-        <input
-          type="password"
+        <PasswordInput
           name="password"
           placeholder="Create password"
           value={formData.password}
           onChange={handleChange}
+          autoComplete="new-password"
         />
 
         <label>Confirm Password</label>
-        <input
-          type="password"
+        <PasswordInput
           name="confirmPassword"
           placeholder="Confirm password"
           value={formData.confirmPassword}
           onChange={handleChange}
+          autoComplete="new-password"
         />
 
         {error && <p className="login-error">{error}</p>}

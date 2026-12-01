@@ -1,7 +1,6 @@
 
 import { useState } from 'react';
 import {
-  Search,
   Plus,
   Pencil,
   Trash2,
@@ -12,9 +11,14 @@ import {
 } from 'lucide-react';
 
 import { useAppContext } from '../context/AppContext';
+import useDebounce from '../hooks/useDebounce';
+import PasswordInput from '../components/PasswordInput';
+import SearchBox from '../components/SearchBox';
+import ConfirmModal from '../components/ConfirmModal';
+import StatusBadge from '../components/StatusBadge';
 
 function Users() {
-  const { users, setUsers, search: globalSearch } = useAppContext();
+  const { users, setUsers, search: globalSearch, notify } = useAppContext();
 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
@@ -30,20 +34,28 @@ function Users() {
   });
 
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const debouncedLocalSearch = useDebounce(search);
+  const debouncedGlobalSearch = useDebounce(globalSearch);
 
+  const activeSearch = (debouncedLocalSearch || debouncedGlobalSearch).trim().toLowerCase();
   const filteredUsers = users.filter(user => {
-    const localSearch = search.trim().toLowerCase();
-    const navbarSearch = globalSearch.trim().toLowerCase();
+  const name = String(user.name || '').toLowerCase();
+  const email = String(user.email || '').toLowerCase();
+  const phone = String(user.phone || '').toLowerCase();
 
-    const matchesSearch =
-      user.name.toLowerCase().includes(localSearch) ||
-      user.email.toLowerCase().includes(localSearch) ||
-      user.name.toLowerCase().includes(navbarSearch) ||
-      user.email.toLowerCase().includes(navbarSearch);
+  const matchesSearch =
+    !activeSearch ||
+    name.includes(activeSearch) ||
+    email.includes(activeSearch) ||
+    phone.includes(activeSearch);
 
-    return matchesSearch &&
-      (filter === 'All' || user.status === filter);
-  });
+  const matchesStatus =
+    filter === 'All' || user.status === filter;
+
+  return matchesSearch && matchesStatus;
+});
 
   function openAddForm() {
     setEditingUser(null);
@@ -55,6 +67,7 @@ function Users() {
       status: 'Active'
     });
     setError('');
+    setFieldErrors({});
     setShowForm(true);
   }
 
@@ -68,6 +81,7 @@ function Users() {
       status: user.status
     });
     setError('');
+    setFieldErrors({});
     setShowForm(true);
   }
 
@@ -79,10 +93,14 @@ function Users() {
     const phone = formData.phone.trim();
     const password = formData.password;
 
-    if (!name || !email || !phone) {
-      setError('All fields are required.');
-      return;
-    }
+    const nextFieldErrors = {
+      name: name ? '' : 'Full name is required',
+      email: email ? '' : 'Email address is required',
+      phone: phone ? '' : 'Phone number is required',
+      password: !editingUser && !password ? 'Password is required' : ''
+    };
+    setFieldErrors(nextFieldErrors);
+    if (Object.values(nextFieldErrors).some(Boolean)) return;
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError('Please enter a valid email address.');
@@ -134,7 +152,7 @@ function Users() {
         )
       );
 
-      alert('User updated successfully!');
+      notify('User updated successfully!');
     } else {
       setUsers(previousUsers => [
         ...previousUsers,
@@ -145,28 +163,21 @@ function Users() {
         }
       ]);
 
-      alert('User added successfully!');
+      notify('User added successfully!');
     }
 
     setShowForm(false);
     setError('');
   }
 
-  function deleteUser(id) {
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this user?'
-    );
-
-    if (confirmed) {
-      setUsers(previousUsers =>
-        previousUsers.filter(user => user.id !== id)
-      );
-
-      alert('User deleted successfully!');
-    }
+  function deleteUser() {
+    if (!deleteTarget) return;
+    setUsers(previousUsers => previousUsers.filter(user => user.id !== deleteTarget.id));
+    notify('User deleted successfully!');
+    setDeleteTarget(null);
   }
 
-  return (
+    return (
     <div className="page-content">
 
       <div className="users-header">
@@ -219,15 +230,7 @@ function Users() {
 
         <div className="users-toolbar">
 
-          <div className="users-search">
-            <Search size={18} />
-            <input
-              type="text"
-              placeholder="Search users by name..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search users by name, email, or phone..." />
 
           <select
             value={filter}
@@ -260,9 +263,7 @@ function Users() {
                     <td>{user.email}</td>
                     <td>{user.phone}</td>
                     <td>
-                      <span className={`status-badge ${user.status.toLowerCase()}`}>
-                        {user.status}
-                      </span>
+                      <StatusBadge status={user.status} />
                     </td>
                     <td>
                       <div className="user-actions">
@@ -276,7 +277,7 @@ function Users() {
 
                         <button
                           className="delete-btn"
-                          onClick={() => deleteUser(user.id)}
+                          onClick={() => setDeleteTarget(user)}
                           title="Delete User"
                         >
                           <Trash2 size={16} />
@@ -319,50 +320,58 @@ function Users() {
 
               <label>Full Name</label>
               <input
-                required
                 type="text"
                 placeholder="Enter full name"
                 value={formData.name}
-                onChange={e =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
+                className={fieldErrors.name ? 'input-error' : ''}
+                onChange={e => {
+                  setFormData({ ...formData, name: e.target.value });
+                  setFieldErrors(prev => ({ ...prev, name: '' }));
+                }}
+                aria-invalid={Boolean(fieldErrors.name)}
               />
+              {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
 
               <label>Email Address</label>
               <input
-                required
                 type="email"
                 placeholder="Enter email address"
                 value={formData.email}
-                onChange={e =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
+                className={fieldErrors.email ? 'input-error' : ''}
+                onChange={e => {
+                  setFormData({ ...formData, email: e.target.value });
+                  setFieldErrors(prev => ({ ...prev, email: '' }));
+                }}
+                aria-invalid={Boolean(fieldErrors.email)}
               />
+              {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
 
               <label>Phone Number</label>
               <input
-                required
                 type="tel"
                 placeholder="10-digit phone number"
                 value={formData.phone}
-                onChange={e =>
-                  setFormData({ ...formData, phone: e.target.value })
-                }
+                className={fieldErrors.phone ? 'input-error' : ''}
+                onChange={e => {
+                  setFormData({ ...formData, phone: e.target.value });
+                  setFieldErrors(prev => ({ ...prev, phone: '' }));
+                }}
+                aria-invalid={Boolean(fieldErrors.phone)}
               />
+              {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
 
               <label>
                 Password {editingUser ? '(leave blank to keep current)' : ''}
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 placeholder={editingUser ? 'Enter new password (optional)' : 'Create password'}
                 value={formData.password}
-                onChange={e =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                required={!editingUser}
+                onChange={e => setFormData({ ...formData, password: e.target.value })}
                 minLength={6}
+                autoComplete="new-password"
+                className={fieldErrors.password ? 'input-error' : ''}
               />
+              {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
 
               <label>Status</label>
               <select
@@ -395,6 +404,16 @@ function Users() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete user?"
+        message={deleteTarget ? `Are you sure you want to delete ${deleteTarget.name}?` : ''}
+        confirmText="Delete"
+        danger
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={deleteUser}
+      />
 
     </div>
   );

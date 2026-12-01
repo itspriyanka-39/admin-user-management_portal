@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
+import PasswordInput from '../components/PasswordInput';
 
 function Login() {
   const navigate = useNavigate();
-  const { users } = useAppContext();
+  const { users, login } = useAppContext();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,12 +27,10 @@ function Login() {
       cleanEmail === 'admin@gmail.com' &&
       password === 'Admin@123'
     ) {
-      sessionStorage.clear();
-      sessionStorage.setItem('isLoggedIn', 'true');
-      sessionStorage.setItem('userRole', 'admin');
+      login('admin');
 
       setError('');
-      navigate('/');
+      navigate('/', { replace: true });
       return;
     }
 
@@ -54,13 +53,10 @@ function Login() {
     }
 
     // Save actual logged-in user's ID
-    sessionStorage.clear();
-    sessionStorage.setItem('isLoggedIn', 'true');
-    sessionStorage.setItem('userRole', 'user');
-    sessionStorage.setItem('userId', String(currentUser.id));
+    login('user', currentUser.id);
 
     setError('');
-    navigate('/user-panel');
+    navigate('/user-panel', { replace: true });
   }
 
   return (
@@ -79,12 +75,12 @@ function Login() {
         />
 
         <label>Password</label>
-        <input
-          type="password"
+        <PasswordInput
           placeholder="Enter your password"
           value={password}
           onChange={e => setPassword(e.target.value)}
           required
+          autoComplete="current-password"
         />
 
         {error && <p className="login-error">{error}</p>}

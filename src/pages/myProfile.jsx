@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import PasswordInput from '../components/PasswordInput';
 import {
   UserCircle,
   Pencil,
@@ -303,31 +304,31 @@ function MyProfile() {
 
             <div className="profile-field">
               <label>Current Password</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={currentPassword}
                 onChange={e => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
+                autoComplete="current-password"
               />
             </div>
 
             <div className="profile-field">
               <label>New Password</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
+                autoComplete="new-password"
               />
             </div>
 
             <div className="profile-field">
               <label>Confirm New Password</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
+                autoComplete="new-password"
               />
             </div>
 

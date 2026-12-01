@@ -19,6 +19,8 @@ import Register from './pages/register';
 import UserPanel from './pages/userPanel';
 import MyProfile from './pages/myProfile';
 import SupportCenter from './pages/supportCenter';
+import { useAppContext } from './context/AppContext';
+import Toast from './components/Toast';
 
 // Admin Layout
 function AdminLayout() {
@@ -75,31 +77,31 @@ function UserLayout() {
 function Layout() {
   useLocation();
 
-  const role = sessionStorage.getItem('userRole');
+  const { auth, toast, clearToast } = useAppContext();
+  const role = auth.role;
 
   // Login and Register pages
   if (!role) {
     return (
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-
-        <Route
-          path="*"
-          element={<Navigate to="/login" replace />}
-        />
-      </Routes>
+      <>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+        <Toast toast={toast} onClose={clearToast} />
+      </>
     );
   }
 
   // User routes
   if (role === 'user') {
-    return <UserLayout />;
+    return <><UserLayout /><Toast toast={toast} onClose={clearToast} /></>;
   }
 
   // Admin routes
   if (role === 'admin') {
-    return <AdminLayout />;
+    return <><AdminLayout /><Toast toast={toast} onClose={clearToast} /></>;
   }
 
   return <Navigate to="/login" replace />;

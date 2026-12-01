@@ -1,40 +1,42 @@
 
-import { Bell, Search, UserCircle, X } from 'lucide-react';
+import { Bell, UserCircle } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
-import { useNavigate } from 'react-router-dom';
 
 function Navbar() {
-  const { search, setSearch } = useAppContext();
-  const navigate = useNavigate();
+  const { users, auth } = useAppContext();
 
-  function handleClear() {
-    setSearch('');
-  }
+  const currentUser =
+    auth.role === 'user'
+      ? users.find(user => user.id === auth.userId)
+      : null;
+
+  const displayName =
+    auth.role === 'admin'
+      ? 'Admin'
+      : currentUser?.name || 'User';
+
+  const displayRole =
+    auth.role === 'admin'
+      ? 'Administrator'
+      : 'User';
 
   return (
     <header className="navbar">
-      <div className="navbar-search">
-        <Search size={18} />
-
-        <input
-          type="text"
-          placeholder="Search users or support requests..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-
-        {search && (
-          <button onClick={handleClear} title="Clear search">
-            <X size={16} />
-          </button>
-        )}
+      <div className="navbar-left">
+        <h3>Welcome back, {displayName}!</h3>
       </div>
 
       <div className="navbar-right">
-        <button className="notification-button">
-          <Bell size={20} />
-          <span className="notification-dot"></span>
-        </button>
+        {auth.role === 'admin' && (
+          <button
+            className="notification-button"
+            type="button"
+            aria-label="Notifications"
+          >
+            <Bell size={20} />
+            <span className="notification-dot"></span>
+          </button>
+        )}
 
         <div className="admin-profile">
           <div className="admin-avatar">
@@ -42,8 +44,8 @@ function Navbar() {
           </div>
 
           <div>
-            <h4>Admin</h4>
-            <span>Administrator</span>
+            <h4>{displayName}</h4>
+            <span>{displayRole}</span>
           </div>
         </div>
       </div>

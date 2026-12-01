@@ -121,11 +121,15 @@
   border: 1px solid #eeeaf5;
 }
 
-.navbar-search {
+.navbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: #aaa4b6;
+  justify-content: space-between;
+  padding: 16px 24px;
+}
+
+.navbar-left h3 {
+  margin: 0;
 }
 
 .navbar-search input {
@@ -256,7 +260,7 @@
 
 .request-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 18px;
 }
 
@@ -1674,5 +1678,332 @@
 
 .register-login-link a:hover {
   text-decoration: underline;
+}
+
+
+
+/* Reusable controls and feedback added for the resubmission */
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 46px !important;
+}
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #746b88;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+}
+.field-error {
+  display: block;
+  color: #c03948;
+  font-size: 12px;
+  margin-top: -3px;
+}
+.input-error,
+.support-field input.input-error,
+.support-field textarea.input-error,
+.user-modal input.input-error {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08) !important;
+}
+.confirm-modal {
+  max-width: 430px;
+}
+.confirm-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.delete-confirm-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 18px;
+  background: #d9485f;
+  color: #fff;
+  font-weight: 600;
+}
+.delete-confirm-btn:hover { background: #bd354b; }
+.app-toast {
+  position: fixed;
+  z-index: 2000;
+  right: 24px;
+  top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: #302c42;
+  box-shadow: 0 8px 28px rgba(35, 25, 65, 0.18);
+  border: 1px solid #e7e2f0;
+  font-size: 13px;
+}
+.app-toast.success { border-left: 4px solid #269b65; }
+.app-toast.error { border-left: 4px solid #d9485f; }
+.app-toast button {
+  border: 0;
+  background: transparent;
+  color: #81798e;
+  display: inline-flex;
+  padding: 2px;
+}
+\n.user-stat-icon.blue { background: #e7f1ff; color: #3975bd; }\n
+.password-input-wrap.input-error input {
+  border-color: #dc3545 !important;
+}
+
+.login-card .password-toggle {
+  width: auto;
+  padding: 5px;
+  margin: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #746b88;
+}
+.login-card .password-toggle:hover {
+  background: #f0ebfa;
+  color: #5d4b91;
+}
+
+/* Stylish Logout Section */
+
+.sidebar-logout-card {
+  padding: 14px;
+  margin-top: 25px;
+  background: linear-gradient(135deg, #faf7ff, #fff5f6);
+  border: 1px solid #f0e8f5;
+  border-radius: 14px;
+}
+
+.logout-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.logout-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #ffe9ec;
+  color: #dc6475;
+}
+
+.logout-info h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #393346;
+  font-weight: 600;
+}
+
+.logout-info p {
+  margin: 0;
+  font-size: 10px;
+  color: #9991a3;
+}
+
+.sidebar-logout-card .logout-button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid #f5dadd;
+  border-radius: 9px;
+  background: #fff;
+  color: #d65f70;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.sidebar-logout-card .logout-button:hover {
+  background: #dc6475;
+  border-color: #dc6475;
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(220, 100, 117, 0.18);
+  transform: translateY(-2px);
+}
+
+.sidebar-logout-card .logout-button:active {
+  transform: scale(0.98);
+}
+
+/* ===== My Support Requests - Premium Design ===== */
+
+.user-requests-card {
+  width: 100%;
+  margin-top: 28px;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #eeeaf5;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(65, 48, 100, 0.04);
+}
+
+.user-requests-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.user-requests-heading h2 {
+  margin: 0 0 7px;
+  color: #302b42;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.user-requests-heading p {
+  margin: 0;
+  color: #9691a3;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Table wrapper */
+
+.user-requests-card .table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #f0edf5;
+  border-radius: 12px;
+}
+
+/* Table */
+
+.user-requests-card table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+/* Table Header */
+
+.user-requests-card table thead {
+  background: #f8f6fc;
+}
+
+.user-requests-card table th {
+  padding: 17px 22px;
+  color: #777087;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid #eeeaf5;
+}
+
+/* Table Body */
+
+.user-requests-card table td {
+  padding: 19px 22px;
+  color: #494456;
+  font-size: 14px;
+  font-weight: 500;
+  border-bottom: 1px solid #f1eef5;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.user-requests-card table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.user-requests-card table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.user-requests-card table tbody tr:hover {
+  background: #faf8ff;
+}
+
+/* Subject column */
+
+.user-requests-card table th:first-child,
+.user-requests-card table td:first-child {
+  min-width: 220px;
+}
+
+/* Status badges */
+
+.user-requests-card .user-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.user-requests-card .user-status.pending {
+  color: #a66b16;
+  background: #fff3dc;
+}
+
+.user-requests-card .user-status.in-progress {
+  color: #4777c5;
+  background: #eaf1ff;
+}
+
+.user-requests-card .user-status.resolved {
+  color: #27845d;
+  background: #e5f7ee;
+}
+
+/* Empty state */
+
+.user-requests-card .no-user-requests {
+  padding: 35px 15px;
+  text-align: center;
+  color: #9691a3;
+  font-size: 14px;
+  background: #faf9fc;
+  border-radius: 12px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 768px) {
+  .user-requests-card {
+    padding: 17px;
+    margin-top: 20px;
+  }
+
+  .user-requests-heading h2 {
+    font-size: 18px;
+  }
+
+  .user-requests-card table th,
+  .user-requests-card table td {
+    padding: 14px 15px;
+  }
 }
 

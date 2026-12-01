@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import FormField from '../components/FormField';
 import {
   Send,
   Eye,
@@ -25,6 +26,8 @@ function SupportCenter() {
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [editFieldErrors, setEditFieldErrors] = useState({});
 
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [editingRequest, setEditingRequest] = useState(null);
@@ -56,10 +59,12 @@ function SupportCenter() {
     setError('');
     setMessage('');
 
-    if (!subject.trim() || !description.trim()) {
-      setError('Please fill in all required fields.');
-      return;
-    }
+    const nextErrors = {
+      subject: subject.trim() ? '' : 'Subject is required',
+      description: description.trim() ? '' : 'Description is required'
+    };
+    setFieldErrors(nextErrors);
+    if (nextErrors.subject || nextErrors.description) return;
 
     const today = new Date();
     const date = [
@@ -106,10 +111,12 @@ function SupportCenter() {
     e.preventDefault();
     setError('');
 
-    if (!editSubject.trim() || !editDescription.trim()) {
-      setError('Please fill in all required fields.');
-      return;
-    }
+    const nextErrors = {
+      subject: editSubject.trim() ? '' : 'Subject is required',
+      description: editDescription.trim() ? '' : 'Description is required'
+    };
+    setEditFieldErrors(nextErrors);
+    if (nextErrors.subject || nextErrors.description) return;
 
     const latestRequest = requests.find(
       request =>
@@ -218,15 +225,16 @@ function SupportCenter() {
 
           <div className="support-form-grid">
 
-            <div className="support-field">
-              <label>Subject *</label>
+            <FormField label="Subject *" error={fieldErrors.subject}>
               <input
                 type="text"
                 placeholder="Enter request subject"
                 value={subject}
-                onChange={e => setSubject(e.target.value)}
+                className={fieldErrors.subject ? 'input-error' : ''}
+                onChange={e => { setSubject(e.target.value); setFieldErrors(prev => ({ ...prev, subject: '' })); }}
+                aria-invalid={Boolean(fieldErrors.subject)}
               />
-            </div>
+            </FormField>
 
             <div className="support-field">
               <label>Category *</label>
@@ -243,15 +251,16 @@ function SupportCenter() {
 
           </div>
 
-          <div className="support-field">
-            <label>Description *</label>
+          <FormField label="Description *" error={fieldErrors.description}>
             <textarea
               rows="5"
               placeholder="Describe your issue in detail..."
               value={description}
-              onChange={e => setDescription(e.target.value)}
+              className={fieldErrors.description ? 'input-error' : ''}
+              onChange={e => { setDescription(e.target.value); setFieldErrors(prev => ({ ...prev, description: '' })); }}
+              aria-invalid={Boolean(fieldErrors.description)}
             />
-          </div>
+          </FormField>
 
           {error && !editingRequest && (
             <p className="support-error">{error}</p>
@@ -427,8 +436,11 @@ function SupportCenter() {
                 <input
                   type="text"
                   value={editSubject}
-                  onChange={e => setEditSubject(e.target.value)}
+                  className={editFieldErrors.subject ? 'input-error' : ''}
+                  onChange={e => { setEditSubject(e.target.value); setEditFieldErrors(prev => ({ ...prev, subject: '' })); }}
+                  aria-invalid={Boolean(editFieldErrors.subject)}
                 />
+                {editFieldErrors.subject && <span className="field-error">{editFieldErrors.subject}</span>}
               </div>
 
               <div className="support-field">
@@ -449,8 +461,11 @@ function SupportCenter() {
                 <textarea
                   rows="5"
                   value={editDescription}
-                  onChange={e => setEditDescription(e.target.value)}
+                  className={editFieldErrors.description ? 'input-error' : ''}
+                  onChange={e => { setEditDescription(e.target.value); setEditFieldErrors(prev => ({ ...prev, description: '' })); }}
+                  aria-invalid={Boolean(editFieldErrors.description)}
                 />
+                {editFieldErrors.description && <span className="field-error">{editFieldErrors.description}</span>}
               </div>
 
               {error && (
