@@ -12,7 +12,7 @@ export default function SearchBox({
       <Search size={18} />
 
       <input
-        type="search"
+        type="text"
         placeholder={placeholder}
         value={value}
         onChange={e => onChange(e.target.value)}

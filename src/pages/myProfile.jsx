@@ -1,7 +1,10 @@
 
 import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
+import FormField from '../components/FormField';
+import StatusBadge from '../components/StatusBadge';
 import PasswordInput from '../components/PasswordInput';
+
 import {
   UserCircle,
   Pencil,
@@ -12,9 +15,9 @@ import {
 } from 'lucide-react';
 
 function MyProfile() {
-  const { users, setUsers } = useAppContext();
+  const { users, setUsers, auth, notify } = useAppContext();
 
-  const userId = Number(sessionStorage.getItem('userId'));
+  const userId = auth.userId;
   const currentUser = users.find(user => user.id === userId);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -24,75 +27,92 @@ function MyProfile() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
 
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const [passwordMessage, setPasswordMessage] = useState('');
   const [passwordErrors, setPasswordErrors] = useState({});
 
   if (!currentUser) {
-    return <p>User details not found.</p>;
+    return <p>User details not found. Please login again.</p>;
   }
 
   function handleEdit() {
     setName(currentUser.name);
     setEmail(currentUser.email);
     setPhone(currentUser.phone || '');
-    setMessage('');
-    setError('');
+    setFieldErrors({});
     setIsEditing(true);
   }
 
   function handleSave(e) {
     e.preventDefault();
-    setMessage('');
-    setError('');
 
-    if (!name.trim() || !email.trim() || !phone.trim()) {
-      setError('All fields are required.');
-      return;
-    }
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone.trim();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Please enter a valid email address.');
-      return;
-    }
+    const errors = {
+      name: !cleanName
+        ? 'Full name is required.'
+        : '',
 
-    if (!/^\d{10}$/.test(phone.trim())) {
-      setError('Phone number must contain 10 digits.');
-      return;
-    }
+      email: !cleanEmail
+        ? 'Email address is required.'
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+          ? 'Please enter a valid email address.'
+          : '',
+
+      phone: !cleanPhone
+        ? 'Phone number is required.'
+        : !/^\d{10}$/.test(cleanPhone)
+          ? 'Phone number must contain 10 digits.'
+          : ''
+    };
 
     const emailExists = users.some(
       user =>
         user.id !== userId &&
-        user.email.toLowerCase() === email.trim().toLowerCase()
+        user.email.toLowerCase() === cleanEmail
     );
 
-    if (emailExists) {
-      setError('This email is already registered.');
-      return;
+    if (!errors.email && emailExists) {
+      errors.email = 'This email is already registered.';
     }
+
+    setFieldErrors(errors);
+
+    if (Object.values(errors).some(Boolean)) return;
 
     setUsers(prevUsers =>
       prevUsers.map(user =>
         user.id === userId
           ? {
               ...user,
-              name: name.trim(),
-              email: email.trim(),
-              phone: phone.trim()
+              name: cleanName,
+              email: cleanEmail,
+              phone: cleanPhone
             }
           : user
       )
     );
 
     setIsEditing(false);
-    setMessage('Profile updated successfully!');
+    setFieldErrors({});
+    notify('Profile updated successfully!');
+  }
+
+  function updateProfileField(field, value) {
+    if (field === 'name') setName(value);
+    if (field === 'email') setEmail(value);
+    if (field === 'phone') setPhone(value);
+
+    setFieldErrors(prev => ({
+      ...prev,
+      [field]: ''
+    }));
   }
 
   function updatePasswordField(field, value) {
@@ -104,14 +124,10 @@ function MyProfile() {
       ...prev,
       [field]: ''
     }));
-
-    setPasswordMessage('');
   }
 
   function handlePasswordChange(e) {
     e.preventDefault();
-
-    setPasswordMessage('');
 
     const errors = {};
 
@@ -141,9 +157,7 @@ function MyProfile() {
 
     setPasswordErrors(errors);
 
-    if (Object.keys(errors).length > 0) {
-      return;
-    }
+    if (Object.keys(errors).length > 0) return;
 
     setUsers(prevUsers =>
       prevUsers.map(user =>
@@ -157,8 +171,9 @@ function MyProfile() {
     setNewPassword('');
     setConfirmPassword('');
     setPasswordErrors({});
-    setPasswordMessage('Password changed successfully!');
     setShowPasswordForm(false);
+
+    notify('Password changed successfully!');
   }
 
   function closePasswordForm() {
@@ -167,7 +182,6 @@ function MyProfile() {
     setNewPassword('');
     setConfirmPassword('');
     setPasswordErrors({});
-    setPasswordMessage('');
   }
 
   return (
@@ -187,9 +201,6 @@ function MyProfile() {
         )}
       </div>
 
-      {message && <p className="profile-success">{message}</p>}
-      {error && <p className="profile-error">{error}</p>}
-
       <div className="user-details-card profile-main-card">
 
         <div className="profile-avatar">
@@ -197,40 +208,55 @@ function MyProfile() {
         </div>
 
         {isEditing ? (
-          <form onSubmit={handleSave} className="profile-form">
+          <form onSubmit={handleSave} className="profile-form" noValidate>
 
             <div className="profile-form-grid">
-              <div className="profile-field">
-                <label>Full Name</label>
-                <input
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Enter your name"
-                />
-              </div>
 
-              <div className="profile-field">
-                <label>Email Address</label>
+              <FormField label="Full Name" error={fieldErrors.name}>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={e => updateProfileField('name', e.target.value)}
+                  placeholder="Enter your name"
+                  className={fieldErrors.name ? 'input-error' : ''}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                />
+              </FormField>
+
+              <FormField label="Email Address" error={fieldErrors.email}>
                 <input
                   type="email"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={e => updateProfileField('email', e.target.value)}
                   placeholder="Enter your email"
+                  className={fieldErrors.email ? 'input-error' : ''}
+                  aria-invalid={Boolean(fieldErrors.email)}
                 />
-              </div>
+              </FormField>
 
-              <div className="profile-field">
-                <label>Phone Number</label>
+              <FormField label="Phone Number" error={fieldErrors.phone}>
                 <input
+                  type="tel"
+                  inputMode="numeric"
                   value={phone}
-                  onChange={e => setPhone(e.target.value)}
+                  onChange={e => {
+                    const numericPhone = e.target.value
+                      .replace(/\D/g, '')
+                      .slice(0, 10);
+
+                    updateProfileField('phone', numericPhone);
+                  }}
                   maxLength={10}
-                  placeholder="Enter phone number"
+                  placeholder="Enter 10-digit phone number"
+                  className={fieldErrors.phone ? 'input-error' : ''}
+                  aria-invalid={Boolean(fieldErrors.phone)}
                 />
-              </div>
+              </FormField>
+
             </div>
 
             <div className="profile-actions">
+
               <button type="submit" className="profile-save-btn">
                 Save Changes
               </button>
@@ -240,16 +266,18 @@ function MyProfile() {
                 className="profile-cancel-btn"
                 onClick={() => {
                   setIsEditing(false);
-                  setError('');
+                  setFieldErrors({});
                 }}
               >
                 Cancel
               </button>
+
             </div>
 
           </form>
         ) : (
           <div className="profile-info-grid">
+
             <div>
               <span>Full Name</span>
               <strong>{currentUser.name}</strong>
@@ -267,8 +295,9 @@ function MyProfile() {
 
             <div>
               <span>Account Status</span>
-              <strong>{currentUser.status || 'Active'}</strong>
+              <StatusBadge status={currentUser.status || 'Active'} />
             </div>
+
           </div>
         )}
 
@@ -290,7 +319,6 @@ function MyProfile() {
               type="button"
               className="change-password-link"
               onClick={() => {
-                setPasswordMessage('');
                 setPasswordErrors({});
                 setShowPasswordForm(true);
               }}
@@ -302,22 +330,16 @@ function MyProfile() {
           )}
         </div>
 
-        {passwordMessage && (
-          <p className="profile-success">{passwordMessage}</p>
-        )}
-
         {showPasswordForm && (
-          <form
-            onSubmit={handlePasswordChange}
-            className="password-form"
-            noValidate
-          >
+          <form onSubmit={handlePasswordChange} className="password-form" noValidate>
+
             <h3>Update Your Password</h3>
             <p>Enter your current password and choose a new one.</p>
 
-            <div className={`profile-field ${passwordErrors.currentPassword ? 'has-error' : ''}`}>
-              <label>Current Password</label>
-
+            <FormField
+              label="Current Password"
+              error={passwordErrors.currentPassword}
+            >
               <div className="field-control">
                 <PasswordInput
                   value={currentPassword}
@@ -326,17 +348,12 @@ function MyProfile() {
                   autoComplete="current-password"
                 />
               </div>
+            </FormField>
 
-              {passwordErrors.currentPassword && (
-                <small className="field-error">
-                  {passwordErrors.currentPassword}
-                </small>
-              )}
-            </div>
-
-            <div className={`profile-field ${passwordErrors.newPassword ? 'has-error' : ''}`}>
-              <label>New Password</label>
-
+            <FormField
+              label="New Password"
+              error={passwordErrors.newPassword}
+            >
               <div className="field-control">
                 <PasswordInput
                   value={newPassword}
@@ -345,17 +362,12 @@ function MyProfile() {
                   autoComplete="new-password"
                 />
               </div>
+            </FormField>
 
-              {passwordErrors.newPassword && (
-                <small className="field-error">
-                  {passwordErrors.newPassword}
-                </small>
-              )}
-            </div>
-
-            <div className={`profile-field ${passwordErrors.confirmPassword ? 'has-error' : ''}`}>
-              <label>Confirm New Password</label>
-
+            <FormField
+              label="Confirm New Password"
+              error={passwordErrors.confirmPassword}
+            >
               <div className="field-control">
                 <PasswordInput
                   value={confirmPassword}
@@ -364,15 +376,10 @@ function MyProfile() {
                   autoComplete="new-password"
                 />
               </div>
-
-              {passwordErrors.confirmPassword && (
-                <small className="field-error">
-                  {passwordErrors.confirmPassword}
-                </small>
-              )}
-            </div>
+            </FormField>
 
             <div className="profile-actions">
+
               <button type="submit" className="profile-save-btn">
                 Update Password
               </button>
@@ -385,7 +392,9 @@ function MyProfile() {
                 <X size={16} />
                 Cancel
               </button>
+
             </div>
+
           </form>
         )}
 

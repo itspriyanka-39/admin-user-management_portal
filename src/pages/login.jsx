@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import PasswordInput from '../components/PasswordInput';
+import FormField from '../components/FormField';
 
 function Login() {
   const navigate = useNavigate();
@@ -102,26 +103,22 @@ function Login() {
         <h1>Welcome Back!</h1>
         <p>Please login to continue.</p>
 
-        <div className={`register-field ${fieldErrors.email ? 'has-error' : ''}`}>
-          <label>Email Address</label>
-
+        <FormField
+          label="Email Address"
+          error={fieldErrors.email}
+        >
           <input
             type="email"
             placeholder="Enter your email"
             value={email}
             onChange={handleEmailChange}
           />
+        </FormField>
 
-          {fieldErrors.email && (
-            <small className="field-error">
-              {fieldErrors.email}
-            </small>
-          )}
-        </div>
-
-        <div className={`register-field ${fieldErrors.password ? 'has-error' : ''}`}>
-          <label>Password</label>
-
+        <FormField
+          label="Password"
+          error={fieldErrors.password}
+        >
           <div className="field-control">
             <PasswordInput
               placeholder="Enter your password"
@@ -130,13 +127,7 @@ function Login() {
               autoComplete="current-password"
             />
           </div>
-
-          {fieldErrors.password && (
-            <small className="field-error">
-              {fieldErrors.password}
-            </small>
-          )}
-        </div>
+        </FormField>
 
         {formError && (
           <p className="login-error">{formError}</p>
@@ -153,3 +144,4 @@ function Login() {
 }
 
 export default Login;
+

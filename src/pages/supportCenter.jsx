@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import FormField from '../components/FormField';
+import StatusBadge from '../components/StatusBadge';
+
 import {
   Send,
   Eye,
@@ -15,9 +17,9 @@ import {
 } from 'lucide-react';
 
 function SupportCenter() {
-  const { users, requests, setRequests } = useAppContext();
+  const { users, requests, setRequests, auth } = useAppContext();
 
-  const userId = Number(sessionStorage.getItem('userId'));
+  const userId = auth.userId;
   const currentUser = users.find(user => user.id === userId);
 
   const [subject, setSubject] = useState('');
@@ -63,10 +65,13 @@ function SupportCenter() {
       subject: subject.trim() ? '' : 'Subject is required',
       description: description.trim() ? '' : 'Description is required'
     };
+
     setFieldErrors(nextErrors);
+
     if (nextErrors.subject || nextErrors.description) return;
 
     const today = new Date();
+
     const date = [
       today.getFullYear(),
       String(today.getMonth() + 1).padStart(2, '0'),
@@ -92,6 +97,8 @@ function SupportCenter() {
     setSubject('');
     setCategory('Technical');
     setDescription('');
+    setFieldErrors({});
+
     setMessage('Your support request has been submitted successfully.');
   }
 
@@ -99,11 +106,19 @@ function SupportCenter() {
   function openEditForm(request) {
     setError('');
     setMessage('');
+    setEditFieldErrors({});
 
     setEditingRequest(request);
     setEditSubject(request.subject);
     setEditCategory(request.category);
     setEditDescription(request.description);
+  }
+
+  // Close edit form
+  function closeEditForm() {
+    setEditingRequest(null);
+    setEditFieldErrors({});
+    setError('');
   }
 
   // Save edited request
@@ -115,7 +130,9 @@ function SupportCenter() {
       subject: editSubject.trim() ? '' : 'Subject is required',
       description: editDescription.trim() ? '' : 'Description is required'
     };
+
     setEditFieldErrors(nextErrors);
+
     if (nextErrors.subject || nextErrors.description) return;
 
     const latestRequest = requests.find(
@@ -145,6 +162,7 @@ function SupportCenter() {
     );
 
     setEditingRequest(null);
+    setEditFieldErrors({});
     setMessage('Your support request has been updated successfully.');
   }
 
@@ -221,7 +239,7 @@ function SupportCenter() {
           <p>Tell us about the issue you're facing.</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
 
           <div className="support-form-grid">
 
@@ -231,13 +249,15 @@ function SupportCenter() {
                 placeholder="Enter request subject"
                 value={subject}
                 className={fieldErrors.subject ? 'input-error' : ''}
-                onChange={e => { setSubject(e.target.value); setFieldErrors(prev => ({ ...prev, subject: '' })); }}
+                onChange={e => {
+                  setSubject(e.target.value);
+                  setFieldErrors(prev => ({ ...prev, subject: '' }));
+                }}
                 aria-invalid={Boolean(fieldErrors.subject)}
               />
             </FormField>
 
-            <div className="support-field">
-              <label>Category *</label>
+            <FormField label="Category *">
               <select
                 value={category}
                 onChange={e => setCategory(e.target.value)}
@@ -247,7 +267,7 @@ function SupportCenter() {
                 <option value="Billing">Billing</option>
                 <option value="Other">Other</option>
               </select>
-            </div>
+            </FormField>
 
           </div>
 
@@ -257,7 +277,10 @@ function SupportCenter() {
               placeholder="Describe your issue in detail..."
               value={description}
               className={fieldErrors.description ? 'input-error' : ''}
-              onChange={e => { setDescription(e.target.value); setFieldErrors(prev => ({ ...prev, description: '' })); }}
+              onChange={e => {
+                setDescription(e.target.value);
+                setFieldErrors(prev => ({ ...prev, description: '' }));
+              }}
               aria-invalid={Boolean(fieldErrors.description)}
             />
           </FormField>
@@ -320,13 +343,7 @@ function SupportCenter() {
                     <td>{request.date}</td>
 
                     <td>
-                      <span
-                        className={`user-status ${request.status
-                          .toLowerCase()
-                          .replace(' ', '-')}`}
-                      >
-                        {request.status}
-                      </span>
+                      <StatusBadge status={request.status} />
                     </td>
 
                     <td>
@@ -394,7 +411,10 @@ function SupportCenter() {
               <p><strong>Subject:</strong> {selectedRequest.subject}</p>
               <p><strong>Category:</strong> {selectedRequest.category}</p>
               <p><strong>Date:</strong> {selectedRequest.date}</p>
-              <p><strong>Status:</strong> {selectedRequest.status}</p>
+              <p>
+                <strong>Status:</strong>{' '}
+                <StatusBadge status={selectedRequest.status} />
+              </p>
               <p><strong>Description:</strong> {selectedRequest.description}</p>
             </div>
 
@@ -420,31 +440,34 @@ function SupportCenter() {
               <button
                 type="button"
                 className="close-modal"
-                onClick={() => {
-                  setEditingRequest(null);
-                  setError('');
-                }}
+                onClick={closeEditForm}
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit}>
+            <form onSubmit={handleEditSubmit} noValidate>
 
-              <div className="support-field">
-                <label>Subject *</label>
+              <FormField
+                label="Subject *"
+                error={editFieldErrors.subject}
+              >
                 <input
                   type="text"
                   value={editSubject}
                   className={editFieldErrors.subject ? 'input-error' : ''}
-                  onChange={e => { setEditSubject(e.target.value); setEditFieldErrors(prev => ({ ...prev, subject: '' })); }}
+                  onChange={e => {
+                    setEditSubject(e.target.value);
+                    setEditFieldErrors(prev => ({
+                      ...prev,
+                      subject: ''
+                    }));
+                  }}
                   aria-invalid={Boolean(editFieldErrors.subject)}
                 />
-                {editFieldErrors.subject && <span className="field-error">{editFieldErrors.subject}</span>}
-              </div>
+              </FormField>
 
-              <div className="support-field">
-                <label>Category *</label>
+              <FormField label="Category *">
                 <select
                   value={editCategory}
                   onChange={e => setEditCategory(e.target.value)}
@@ -454,19 +477,26 @@ function SupportCenter() {
                   <option value="Billing">Billing</option>
                   <option value="Other">Other</option>
                 </select>
-              </div>
+              </FormField>
 
-              <div className="support-field">
-                <label>Description *</label>
+              <FormField
+                label="Description *"
+                error={editFieldErrors.description}
+              >
                 <textarea
                   rows="5"
                   value={editDescription}
                   className={editFieldErrors.description ? 'input-error' : ''}
-                  onChange={e => { setEditDescription(e.target.value); setEditFieldErrors(prev => ({ ...prev, description: '' })); }}
+                  onChange={e => {
+                    setEditDescription(e.target.value);
+                    setEditFieldErrors(prev => ({
+                      ...prev,
+                      description: ''
+                    }));
+                  }}
                   aria-invalid={Boolean(editFieldErrors.description)}
                 />
-                {editFieldErrors.description && <span className="field-error">{editFieldErrors.description}</span>}
-              </div>
+              </FormField>
 
               {error && (
                 <p className="support-error">{error}</p>
@@ -477,10 +507,7 @@ function SupportCenter() {
                 <button
                   type="button"
                   className="support-cancel-btn"
-                  onClick={() => {
-                    setEditingRequest(null);
-                    setError('');
-                  }}
+                  onClick={closeEditForm}
                 >
                   Cancel
                 </button>
@@ -508,4 +535,3 @@ function SupportCenter() {
 }
 
 export default SupportCenter;
-

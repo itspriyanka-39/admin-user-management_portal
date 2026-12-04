@@ -1,5 +1,6 @@
 
 import { useAppContext } from '../context/AppContext';
+import StatusBadge from '../components/StatusBadge';
 
 import {
   UserCircle,
@@ -12,7 +13,7 @@ import {
 function UserPanel() {
   const { users, requests, auth } = useAppContext();
 
-  const userId = Number(auth.userId);
+  const userId = auth.userId;
 
   const currentUser = users.find(
     user => user.id === userId
@@ -133,7 +134,7 @@ function UserPanel() {
 
           <div>
             <span>Phone Number</span>
-            <strong>{currentUser.phone}</strong>
+            <strong>{currentUser.phone || 'Not provided'}</strong>
           </div>
 
         </div>
@@ -177,13 +178,7 @@ function UserPanel() {
                     <td>{request.date}</td>
 
                     <td>
-                      <span
-                        className={`user-status ${String(
-                          request.status || ''
-                        ).toLowerCase().replace(/\s+/g, '-')}`}
-                      >
-                        {request.status}
-                      </span>
+                      <StatusBadge status={request.status} />
                     </td>
                   </tr>
                 ))}

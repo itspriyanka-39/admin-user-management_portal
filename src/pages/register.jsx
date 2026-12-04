@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
+import FormField from '../components/FormField';
 import PasswordInput from '../components/PasswordInput';
 
 function Register() {
   const navigate = useNavigate();
-  const { users, setUsers } = useAppContext();
+  const { users, setUsers, notify } = useAppContext();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -17,10 +18,14 @@ function Register() {
   });
 
   const [fieldErrors, setFieldErrors] = useState({});
-  const [success, setSuccess] = useState('');
 
   function handleChange(e) {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+
+    if (name === 'phone') {
+      value = value.replace(/\D/g, '').slice(0, 10);
+    }
 
     setFormData(prev => ({
       ...prev,
@@ -35,7 +40,6 @@ function Register() {
 
   function handleRegister(e) {
     e.preventDefault();
-    setSuccess('');
 
     const name = formData.name.trim();
     const email = formData.email.trim().toLowerCase();
@@ -90,8 +94,6 @@ function Register() {
 
     setUsers(previousUsers => [...previousUsers, newUser]);
 
-    setSuccess('Registration successful! Please login.');
-
     setFormData({
       name: '',
       email: '',
@@ -100,60 +102,63 @@ function Register() {
       confirmPassword: ''
     });
 
+    notify('Registration successful! Please login.');
+
     setTimeout(() => navigate('/login'), 1200);
   }
 
   return (
     <div className="login-page">
-      <form className="login-card register-card" onSubmit={handleRegister}>
+
+      <form
+        className="login-card register-card"
+        onSubmit={handleRegister}
+        noValidate
+      >
+
         <h1>Create Account</h1>
         <p>Register to access your user panel.</p>
 
-        <div className={`register-field ${fieldErrors.name ? 'has-error' : ''}`}>
-          <label>Full Name</label>
+        <FormField label="Full Name" error={fieldErrors.name}>
           <input
             type="text"
             name="name"
             placeholder="Enter your full name"
             value={formData.name}
             onChange={handleChange}
+            className={fieldErrors.name ? 'input-error' : ''}
+            aria-invalid={Boolean(fieldErrors.name)}
           />
-          {fieldErrors.name && (
-            <small className="field-error">{fieldErrors.name}</small>
-          )}
-        </div>
+        </FormField>
 
-        <div className={`register-field ${fieldErrors.email ? 'has-error' : ''}`}>
-          <label>Email Address</label>
+        <FormField label="Email Address" error={fieldErrors.email}>
           <input
             type="email"
             name="email"
             placeholder="Enter your email"
             value={formData.email}
             onChange={handleChange}
+            className={fieldErrors.email ? 'input-error' : ''}
+            aria-invalid={Boolean(fieldErrors.email)}
           />
-          {fieldErrors.email && (
-            <small className="field-error">{fieldErrors.email}</small>
-          )}
-        </div>
+        </FormField>
 
-        <div className={`register-field ${fieldErrors.phone ? 'has-error' : ''}`}>
-          <label>Phone Number</label>
+        <FormField label="Phone Number" error={fieldErrors.phone}>
           <input
             type="tel"
+            inputMode="numeric"
+            pattern="[0-9]{10}"
             name="phone"
             placeholder="Enter 10-digit phone number"
             value={formData.phone}
             onChange={handleChange}
-            maxLength="10"
+            maxLength={10}
+            className={fieldErrors.phone ? 'input-error' : ''}
+            aria-invalid={Boolean(fieldErrors.phone)}
           />
-          {fieldErrors.phone && (
-            <small className="field-error">{fieldErrors.phone}</small>
-          )}
-        </div>
+        </FormField>
 
-        <div className={`register-field ${fieldErrors.password ? 'has-error' : ''}`}>
-          <label>Password</label>
+        <FormField label="Password" error={fieldErrors.password}>
           <div className="field-control">
             <PasswordInput
               name="password"
@@ -163,13 +168,12 @@ function Register() {
               autoComplete="new-password"
             />
           </div>
-          {fieldErrors.password && (
-            <small className="field-error">{fieldErrors.password}</small>
-          )}
-        </div>
+        </FormField>
 
-        <div className={`register-field ${fieldErrors.confirmPassword ? 'has-error' : ''}`}>
-          <label>Confirm Password</label>
+        <FormField
+          label="Confirm Password"
+          error={fieldErrors.confirmPassword}
+        >
           <div className="field-control">
             <PasswordInput
               name="confirmPassword"
@@ -179,19 +183,16 @@ function Register() {
               autoComplete="new-password"
             />
           </div>
-          {fieldErrors.confirmPassword && (
-            <small className="field-error">{fieldErrors.confirmPassword}</small>
-          )}
-        </div>
-
-        {success && <p className="register-success">{success}</p>}
+        </FormField>
 
         <button type="submit">Create Account</button>
 
         <p className="register-login-link">
           Already have an account? <Link to="/login">Login</Link>
         </p>
+
       </form>
+
     </div>
   );
 }
