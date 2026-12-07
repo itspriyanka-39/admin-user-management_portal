@@ -9,10 +9,11 @@ import {
   Users,
   MessageSquare,
   LogOut,
-  ShieldCheck
+  ShieldCheck,
+  ChevronLeft
 } from 'lucide-react';
 
-function Sidebar() {
+function Sidebar({ collapsed = false, onToggle }) {
   const { logout } = useAppContext();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const navigate = useNavigate();
@@ -24,41 +25,57 @@ function Sidebar() {
   }
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
 
       <div className="sidebar-logo">
         <div className="logo-icon">
           <ShieldCheck size={24} />
         </div>
 
-        <div>
+        <div className="sidebar-brand">
           <h2>TaskManager</h2>
           <span>Admin Panel</span>
         </div>
+
+        {!collapsed && (
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={onToggle}
+            title="Collapse Sidebar"
+            aria-label="Collapse Sidebar"
+          >
+            <ChevronLeft size={19} />
+          </button>
+        )}
       </div>
 
       <div className="sidebar-menu">
         <p className="menu-heading">MENU</p>
 
-        <NavLink to="/" end className="menu-link">
+        <NavLink to="/" end className="menu-link" title="Dashboard">
           <LayoutDashboard size={19} />
           <span>Dashboard</span>
         </NavLink>
 
-        <NavLink to="/users" className="menu-link">
+        <NavLink to="/users" className="menu-link" title="Users">
           <Users size={19} />
           <span>Users</span>
         </NavLink>
 
-        <NavLink to="/support-requests" className="menu-link">
+        <NavLink
+          to="/support-requests"
+          className="menu-link"
+          title="Support Requests"
+        >
           <MessageSquare size={19} />
           <span>Support Requests</span>
         </NavLink>
       </div>
 
       <div className="sidebar-bottom">
-
         <div className="sidebar-logout-card">
+
           <div className="logout-info">
             <span className="logout-icon">
               <LogOut size={19} />
@@ -78,8 +95,8 @@ function Sidebar() {
             <LogOut size={18} />
             <span>Logout</span>
           </button>
-        </div>
 
+        </div>
       </div>
 
       <ConfirmModal

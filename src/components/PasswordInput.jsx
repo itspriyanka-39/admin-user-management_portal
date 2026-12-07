@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 
 export default function PasswordInput({
   className = '',
+  inputClassName = '',
   ...props
 }) {
   const [visible, setVisible] = useState(false);
@@ -12,6 +13,7 @@ export default function PasswordInput({
     <div className={`password-input-wrap ${className}`}>
       <input
         {...props}
+        className={inputClassName}
         type={visible ? 'text' : 'password'}
       />
 

@@ -21,7 +21,6 @@ function getStoredData(key, defaultData) {
   return defaultData;
 }
 
-
 function getInitialUsers() {
   const defaultUsers = [
     {
@@ -62,7 +61,6 @@ function getInitialUsers() {
   ];
 
   const storedUsers = getStoredData('adminUsers', defaultUsers);
-
   const demoEmail = 'user@gmail.com';
 
   const existingDemoUser = storedUsers.find(
@@ -98,54 +96,145 @@ function getInitialUsers() {
 }
 
 export function AppProvider({ children }) {
-  const [search, setSearch] = useState('');
   const [users, setUsers] = useState(getInitialUsers);
+
   const [requests, setRequests] = useState(() =>
     getStoredData('supportRequests', [
-      { id: 1, userId: 1, userName: 'Rahul Sharma', subject: 'Unable to login', category: 'Technical', date: '2026-11-10', status: 'Pending', description: 'Unable to access my account.' },
-      { id: 2, userId: 2, userName: 'Priya Singh', subject: 'Account update', category: 'Account', date: '2026-11-09', status: 'In Progress', description: 'Need help updating account details.' },
-      { id: 3, userId: 3, userName: 'Aman Verma', subject: 'Payment issue', category: 'Billing', date: '2026-11-08', status: 'Resolved', description: 'Payment-related issue.' },
-      { id: 4, userId: 4, userName: 'Sneha Roy', subject: 'Password reset', category: 'Technical', date: '2026-11-07', status: 'Pending', description: 'Need help resetting my password.' }
+      {
+        id: 1,
+        userId: 1,
+        userName: 'Rahul Sharma',
+        subject: 'Unable to login',
+        category: 'Technical',
+        date: '2026-11-10',
+        status: 'Pending',
+        description: 'Unable to access my account.'
+      },
+      {
+        id: 2,
+        userId: 2,
+        userName: 'Priya Singh',
+        subject: 'Account update',
+        category: 'Account',
+        date: '2026-11-09',
+        status: 'In Progress',
+        description: 'Need help updating account details.'
+      },
+      {
+        id: 3,
+        userId: 3,
+        userName: 'Aman Verma',
+        subject: 'Payment issue',
+        category: 'Billing',
+        date: '2026-11-08',
+        status: 'Resolved',
+        description: 'Payment-related issue.'
+      },
+      {
+        id: 4,
+        userId: 4,
+        userName: 'Sneha Roy',
+        subject: 'Password reset',
+        category: 'Technical',
+        date: '2026-11-07',
+        status: 'Pending',
+        description: 'Need help resetting my password.'
+      }
     ])
   );
+
   const [auth, setAuth] = useState(() => ({
     role: sessionStorage.getItem('userRole'),
     userId: Number(sessionStorage.getItem('userId')) || null
   }));
+
   const [toast, setToast] = useState(null);
 
-  useEffect(() => localStorage.setItem('adminUsers', JSON.stringify(users)), [users]);
-  useEffect(() => localStorage.setItem('supportRequests', JSON.stringify(requests)), [requests]);
+  useEffect(() => {
+    localStorage.setItem('adminUsers', JSON.stringify(users));
+  }, [users]);
+
+  useEffect(() => {
+    localStorage.setItem('supportRequests', JSON.stringify(requests));
+  }, [requests]);
+
+  // Automatically update names in existing support requests
+  // whenever a user's name changes.
+  useEffect(() => {
+    setRequests(currentRequests => {
+      let hasChanges = false;
+
+      const updatedRequests = currentRequests.map(request => {
+        const matchingUser = users.find(
+          user => String(user.id) === String(request.userId)
+        );
+
+        if (matchingUser && request.userName !== matchingUser.name) {
+          hasChanges = true;
+
+          return {
+            ...request,
+            userName: matchingUser.name
+          };
+        }
+
+        return request;
+      });
+
+      return hasChanges ? updatedRequests : currentRequests;
+    });
+  }, [users]);
 
   function login(role, userId = null) {
     sessionStorage.clear();
+
     sessionStorage.setItem('isLoggedIn', 'true');
     sessionStorage.setItem('userRole', role);
-    if (userId !== null) sessionStorage.setItem('userId', String(userId));
+
+    if (userId !== null) {
+      sessionStorage.setItem('userId', String(userId));
+    }
+
     setAuth({ role, userId });
   }
 
   function logout() {
     sessionStorage.clear();
-    setAuth({ role: null, userId: null });
-    setSearch('');
+
+    setAuth({
+      role: null,
+      userId: null
+    });
   }
 
   function notify(message, type = 'success') {
-    setToast({ message, type, id: Date.now() });
+    setToast({
+      message,
+      type,
+      id: Date.now()
+    });
   }
 
   return (
-    <AppContext.Provider value={{
-      search, setSearch, users, setUsers, requests, setRequests,
-      auth, login, logout, toast, notify, clearToast: () => setToast(null)
-    }}>
+    <AppContext.Provider
+      value={{
+        users,
+        setUsers,
+        requests,
+        setRequests,
+        auth,
+        login,
+        logout,
+        toast,
+        notify,
+        clearToast: () => setToast(null)
+      }}
+    >
       {children}
     </AppContext.Provider>
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useAppContext() {
   return useContext(AppContext);
 }

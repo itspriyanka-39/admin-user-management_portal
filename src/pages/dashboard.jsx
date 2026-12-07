@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import StatCard from '../components/statCard';
+import StatusBadge from '../components/StatusBadge';
 import { useAppContext } from '../context/AppContext';
 
 function Dashboard() {
@@ -154,13 +155,7 @@ function Dashboard() {
                     <td>{user.name}</td>
                     <td>{user.email}</td>
                     <td>
-                      <span
-                        className={`status-badge ${String(
-                          user.status || ''
-                        ).toLowerCase()}`}
-                      >
-                        {user.status}
-                      </span>
+                      <StatusBadge status={user.status} />
                     </td>
                   </tr>
                 ))
@@ -199,13 +194,7 @@ function Dashboard() {
                     <td>{request.subject}</td>
                     <td>{request.category}</td>
                     <td>
-                      <span
-                        className={`status-badge ${String(
-                          request.status || ''
-                        ).toLowerCase().replace(/\s+/g, '-')}`}
-                      >
-                        {request.status}
-                      </span>
+                      <StatusBadge status={request.status} />
                     </td>
                   </tr>
                 ))

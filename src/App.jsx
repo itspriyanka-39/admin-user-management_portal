@@ -1,4 +1,6 @@
 
+import { useState } from 'react';
+
 import {
   BrowserRouter,
   Routes,
@@ -19,17 +21,34 @@ import Register from './pages/register';
 import UserPanel from './pages/userPanel';
 import MyProfile from './pages/myProfile';
 import SupportCenter from './pages/supportCenter';
+
 import { useAppContext } from './context/AppContext';
 import Toast from './components/Toast';
 
 // Admin Layout
 function AdminLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+
+  function toggleSidebar() {
+    setCollapsed(prev => !prev);
+  }
+
   return (
     <div className="app">
-      <Sidebar />
+      <Sidebar
+        collapsed={collapsed}
+        onToggle={toggleSidebar}
+      />
 
-      <main className="main-content">
-        <Navbar />
+      <main
+        className={`main-content ${
+          collapsed ? 'sidebar-collapsed' : 'sidebar-expanded'
+        }`}
+      >
+        <Navbar
+          collapsed={collapsed}
+          onToggle={toggleSidebar}
+        />
 
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -38,8 +57,10 @@ function AdminLayout() {
             path="/support-requests"
             element={<SupportRequests />}
           />
-
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
         </Routes>
       </main>
     </div>
@@ -48,21 +69,42 @@ function AdminLayout() {
 
 // User Layout
 function UserLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+
+  function toggleSidebar() {
+    setCollapsed(prev => !prev);
+  }
+
   return (
     <div className="app">
-      <UserSidebar />
+      <UserSidebar
+        collapsed={collapsed}
+        onToggle={toggleSidebar}
+      />
 
-      <main className="main-content">
-        <Navbar />
+      <main
+        className={`main-content ${
+          collapsed ? 'sidebar-collapsed' : 'sidebar-expanded'
+        }`}
+      >
+        <Navbar
+          collapsed={collapsed}
+          onToggle={toggleSidebar}
+        />
 
         <Routes>
-          <Route path="/user-panel" element={<UserPanel />} />
-          <Route path="/my-profile" element={<MyProfile />} />
+          <Route
+            path="/user-panel"
+            element={<UserPanel />}
+          />
+          <Route
+            path="/my-profile"
+            element={<MyProfile />}
+          />
           <Route
             path="/support-center"
             element={<SupportCenter />}
           />
-
           <Route
             path="*"
             element={<Navigate to="/user-panel" replace />}
@@ -80,34 +122,54 @@ function Layout() {
   const { auth, toast, clearToast } = useAppContext();
   const role = auth.role;
 
-  // Login and Register pages
   if (!role) {
     return (
       <>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/login" replace />}
+          />
         </Routes>
-        <Toast toast={toast} onClose={clearToast} />
+
+        <Toast
+          toast={toast}
+          onClose={clearToast}
+        />
       </>
     );
   }
 
-  // User routes
   if (role === 'user') {
-    return <><UserLayout /><Toast toast={toast} onClose={clearToast} /></>;
+    return (
+      <>
+        <UserLayout />
+        <Toast
+          toast={toast}
+          onClose={clearToast}
+        />
+      </>
+    );
   }
 
-  // Admin routes
   if (role === 'admin') {
-    return <><AdminLayout /><Toast toast={toast} onClose={clearToast} /></>;
+    return (
+      <>
+        <AdminLayout />
+        <Toast
+          toast={toast}
+          onClose={clearToast}
+        />
+      </>
+    );
   }
 
   return <Navigate to="/login" replace />;
 }
 
-
+// Main App
 function App() {
   return (
     <BrowserRouter>

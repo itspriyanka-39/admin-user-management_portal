@@ -166,6 +166,8 @@ function Register() {
               value={formData.password}
               onChange={handleChange}
               autoComplete="new-password"
+              inputClassName={fieldErrors.password ? 'input-error' : ''}
+              aria-invalid={Boolean(fieldErrors.password)}
             />
           </div>
         </FormField>
@@ -181,6 +183,10 @@ function Register() {
               value={formData.confirmPassword}
               onChange={handleChange}
               autoComplete="new-password"
+              inputClassName={
+                fieldErrors.confirmPassword ? 'input-error' : ''
+              }
+              aria-invalid={Boolean(fieldErrors.confirmPassword)}
             />
           </div>
         </FormField>
@@ -198,3 +204,4 @@ function Register() {
 }
 
 export default Register;
+

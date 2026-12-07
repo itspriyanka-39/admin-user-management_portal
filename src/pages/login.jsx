@@ -112,6 +112,7 @@ function Login() {
             placeholder="Enter your email"
             value={email}
             onChange={handleEmailChange}
+            className={fieldErrors.email ? 'input-error' : ''}
           />
         </FormField>
 
@@ -125,6 +126,7 @@ function Login() {
               value={password}
               onChange={handlePasswordChange}
               autoComplete="current-password"
+              inputClassName={fieldErrors.password ? 'input-error' : ''}
             />
           </div>
         </FormField>
@@ -144,4 +146,3 @@ function Login() {
 }
 
 export default Login;
-

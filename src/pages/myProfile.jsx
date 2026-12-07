@@ -346,6 +346,10 @@ function MyProfile() {
                   onChange={e => updatePasswordField('currentPassword', e.target.value)}
                   placeholder="Enter current password"
                   autoComplete="current-password"
+                  inputClassName={
+                    passwordErrors.currentPassword ? 'input-error' : ''
+                  }
+                  aria-invalid={Boolean(passwordErrors.currentPassword)}
                 />
               </div>
             </FormField>
@@ -360,6 +364,10 @@ function MyProfile() {
                   onChange={e => updatePasswordField('newPassword', e.target.value)}
                   placeholder="Minimum 6 characters"
                   autoComplete="new-password"
+                  inputClassName={
+                    passwordErrors.newPassword ? 'input-error' : ''
+                  }
+                  aria-invalid={Boolean(passwordErrors.newPassword)}
                 />
               </div>
             </FormField>
@@ -374,6 +382,10 @@ function MyProfile() {
                   onChange={e => updatePasswordField('confirmPassword', e.target.value)}
                   placeholder="Confirm new password"
                   autoComplete="new-password"
+                  inputClassName={
+                    passwordErrors.confirmPassword ? 'input-error' : ''
+                  }
+                  aria-invalid={Boolean(passwordErrors.confirmPassword)}
                 />
               </div>
             </FormField>
