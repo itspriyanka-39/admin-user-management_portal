@@ -1,7 +1,7 @@
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect } from 'react';
 
-const AppContext = createContext();
+const AppContext = createContext(null);
 
 function getStoredData(key, defaultData) {
   try {
@@ -9,138 +9,61 @@ function getStoredData(key, defaultData) {
 
     if (savedData) {
       const parsedData = JSON.parse(savedData);
-
-      if (Array.isArray(parsedData)) {
-        return parsedData;
-      }
+      if (Array.isArray(parsedData)) return parsedData;
     }
   } catch (error) {
-    console.error('Error reading LocalStorage:', error);
+    console.error(`Error reading ${key}:`, error);
   }
 
   return defaultData;
 }
 
 function getInitialUsers() {
-  const defaultUsers = [
-    {
-      id: 1,
-      name: 'Rahul Sharma',
-      email: 'rahul@gmail.com',
-      phone: '9876543210',
-      status: 'Active'
-    },
-    {
-      id: 2,
-      name: 'Priya Singh',
-      email: 'priya@gmail.com',
-      phone: '9876543211',
-      status: 'Active'
-    },
-    {
-      id: 3,
-      name: 'Aman Verma',
-      email: 'aman@gmail.com',
-      phone: '9876543212',
-      status: 'Inactive'
-    },
-    {
-      id: 4,
-      name: 'Sneha Roy',
-      email: 'sneha@gmail.com',
-      phone: '9876543213',
-      status: 'Active'
-    },
-    {
-      id: 5,
-      name: 'Arjun Das',
-      email: 'arjun@gmail.com',
-      phone: '9876543214',
-      status: 'Inactive'
-    }
-  ];
+  const users = getStoredData('adminUsers', []);
 
-  const storedUsers = getStoredData('adminUsers', defaultUsers);
-  const demoEmail = 'user@gmail.com';
-
-  const existingDemoUser = storedUsers.find(
-    user => user.email?.toLowerCase() === demoEmail
+  const demoUserExists = users.some(
+    user => user.email === 'user@gmail.com'
   );
 
-  if (existingDemoUser) {
-    return storedUsers.map(user =>
-      user.email?.toLowerCase() === demoEmail
-        ? {
-            ...user,
-            password: 'User@123',
-            status: 'Active'
-          }
-        : user
-    );
-  }
-
-  const newId =
-    Math.max(0, ...storedUsers.map(user => Number(user.id) || 0)) + 1;
-
-  return [
-    ...storedUsers,
-    {
-      id: newId,
+  if (!demoUserExists) {
+    users.push({
+      id: Date.now(),
       name: 'Demo User',
       email: 'user@gmail.com',
-      phone: '9876543215',
-      password: 'User@123',
+      password: 'user123',
+      role: 'user',
       status: 'Active'
-    }
-  ];
+    });
+  }
+
+  return users;
+}
+
+function normalizeRequests(data) {
+  return data.map(request => ({
+    ...request,
+    priority: request.priority || 'Medium',
+    replies: Array.isArray(request.replies)
+      ? request.replies
+      : []
+  }));
+}
+
+function getInitialRequests() {
+  return normalizeRequests(
+    getStoredData('supportRequests', [])
+  );
+}
+
+function getInitialNotifications() {
+  return getStoredData('ticketNotifications', []);
 }
 
 export function AppProvider({ children }) {
   const [users, setUsers] = useState(getInitialUsers);
-
-  const [requests, setRequests] = useState(() =>
-    getStoredData('supportRequests', [
-      {
-        id: 1,
-        userId: 1,
-        userName: 'Rahul Sharma',
-        subject: 'Unable to login',
-        category: 'Technical',
-        date: '2026-11-10',
-        status: 'Pending',
-        description: 'Unable to access my account.'
-      },
-      {
-        id: 2,
-        userId: 2,
-        userName: 'Priya Singh',
-        subject: 'Account update',
-        category: 'Account',
-        date: '2026-11-09',
-        status: 'In Progress',
-        description: 'Need help updating account details.'
-      },
-      {
-        id: 3,
-        userId: 3,
-        userName: 'Aman Verma',
-        subject: 'Payment issue',
-        category: 'Billing',
-        date: '2026-11-08',
-        status: 'Resolved',
-        description: 'Payment-related issue.'
-      },
-      {
-        id: 4,
-        userId: 4,
-        userName: 'Sneha Roy',
-        subject: 'Password reset',
-        category: 'Technical',
-        date: '2026-11-07',
-        status: 'Pending',
-        description: 'Need help resetting my password.'
-      }
-    ])
+  const [requests, setRequests] = useState(getInitialRequests);
+  const [notifications, setNotifications] = useState(
+    getInitialNotifications
   );
 
   const [auth, setAuth] = useState(() => ({
@@ -150,41 +73,135 @@ export function AppProvider({ children }) {
 
   const [toast, setToast] = useState(null);
 
+  // SAVE USERS
   useEffect(() => {
     localStorage.setItem('adminUsers', JSON.stringify(users));
   }, [users]);
 
+  // SYNC USERS FROM OTHER TABS
   useEffect(() => {
-    localStorage.setItem('supportRequests', JSON.stringify(requests));
+    function handleUserStorage(event) {
+      if (event.key !== 'adminUsers') return;
+
+      try {
+        const updatedUsers = event.newValue
+          ? JSON.parse(event.newValue)
+          : [];
+
+        if (Array.isArray(updatedUsers)) {
+          setUsers(updatedUsers);
+        }
+      } catch (error) {
+        console.error('Error syncing users:', error);
+      }
+    }
+
+    window.addEventListener('storage', handleUserStorage);
+
+    return () => {
+      window.removeEventListener('storage', handleUserStorage);
+    };
+  }, []);
+
+  // SAVE SUPPORT REQUESTS
+  useEffect(() => {
+    localStorage.setItem(
+      'supportRequests',
+      JSON.stringify(requests)
+    );
   }, [requests]);
 
-  // Automatically update names in existing support requests
-  // whenever a user's name changes.
+  // SYNC SUPPORT REQUESTS FROM OTHER TABS
   useEffect(() => {
-    setRequests(currentRequests => {
-      let hasChanges = false;
+    function handleRequestStorage(event) {
+      if (event.key !== 'supportRequests') return;
 
-      const updatedRequests = currentRequests.map(request => {
-        const matchingUser = users.find(
-          user => String(user.id) === String(request.userId)
-        );
+      try {
+        const updatedRequests = event.newValue
+          ? JSON.parse(event.newValue)
+          : [];
 
-        if (matchingUser && request.userName !== matchingUser.name) {
-          hasChanges = true;
-
-          return {
-            ...request,
-            userName: matchingUser.name
-          };
+        if (Array.isArray(updatedRequests)) {
+          setRequests(normalizeRequests(updatedRequests));
         }
+      } catch (error) {
+        console.error('Error syncing support requests:', error);
+      }
+    }
 
-        return request;
+    window.addEventListener('storage', handleRequestStorage);
+
+    return () => {
+      window.removeEventListener('storage', handleRequestStorage);
+    };
+  }, []);
+
+  // SAVE NOTIFICATIONS
+  useEffect(() => {
+    localStorage.setItem(
+      'ticketNotifications',
+      JSON.stringify(notifications)
+    );
+  }, [notifications]);
+
+  // SYNC NOTIFICATIONS FROM OTHER TABS
+  useEffect(() => {
+    function handleNotificationStorage(event) {
+      if (event.key !== 'ticketNotifications') return;
+
+      try {
+        const updatedNotifications = event.newValue
+          ? JSON.parse(event.newValue)
+          : [];
+
+        if (Array.isArray(updatedNotifications)) {
+          setNotifications(updatedNotifications);
+        }
+      } catch (error) {
+        console.error('Error syncing notifications:', error);
+      }
+    }
+
+    window.addEventListener('storage', handleNotificationStorage);
+
+    return () => {
+      window.removeEventListener('storage', handleNotificationStorage);
+    };
+  }, []);
+
+  // AUTO LOGOUT IF USER IS DEACTIVATED OR DELETED
+  useEffect(() => {
+    if (auth.role !== 'user' || !auth.userId) return;
+
+    const activeUser = users.find(
+      user => String(user.id) === String(auth.userId)
+    );
+
+    if (activeUser && activeUser.status === 'Active') return;
+
+    const message = !activeUser
+      ? 'Your account has been deleted. You have been logged out.'
+      : 'Your account has been deactivated. You have been logged out.';
+
+    const timeoutId = window.setTimeout(() => {
+      sessionStorage.clear();
+
+      setToast({
+        message,
+        type: 'error',
+        id: Date.now()
       });
 
-      return hasChanges ? updatedRequests : currentRequests;
-    });
-  }, [users]);
+      setAuth({
+        role: null,
+        userId: null
+      });
+    }, 0);
 
+    return () => window.clearTimeout(timeoutId);
+  }, [users, auth.role, auth.userId]);
+
+  // LOGIN
   function login(role, userId = null) {
     sessionStorage.clear();
 
@@ -198,21 +215,60 @@ export function AppProvider({ children }) {
     setAuth({ role, userId });
   }
 
+  // LOGOUT
   function logout() {
     sessionStorage.clear();
-
-    setAuth({
-      role: null,
-      userId: null
-    });
+    setAuth({ role: null, userId: null });
   }
 
+  // SHOW TOAST
   function notify(message, type = 'success') {
     setToast({
       message,
       type,
       id: Date.now()
     });
+  }
+
+  // ADD NOTIFICATION
+  function addNotification({
+    recipientRole,
+    recipientUserId = null,
+    requestId,
+    title,
+    message
+  }) {
+    const newNotification = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      recipientRole,
+      recipientUserId,
+      requestId,
+      title,
+      message,
+      createdAt: new Date().toISOString(),
+      isRead: false
+    };
+
+    setNotifications(previous => [
+      newNotification,
+      ...previous
+    ]);
+  }
+
+  // MARK NOTIFICATION AS READ
+  function markNotificationAsRead(notificationId) {
+    setNotifications(previous =>
+      previous.map(notification =>
+        notification.id === notificationId
+          ? { ...notification, isRead: true }
+          : notification
+      )
+    );
+  }
+
+  // CLEAR TOAST
+  function clearToast() {
+    setToast(null);
   }
 
   return (
@@ -227,7 +283,10 @@ export function AppProvider({ children }) {
         logout,
         toast,
         notify,
-        clearToast: () => setToast(null)
+        clearToast,
+        notifications,
+        addNotification,
+        markNotificationAsRead
       }}
     >
       {children}
@@ -235,6 +294,4 @@ export function AppProvider({ children }) {
   );
 }
 
-export function useAppContext() {
-  return useContext(AppContext);
-}
+export default AppContext;

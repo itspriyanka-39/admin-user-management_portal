@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import {
   BrowserRouter,
@@ -22,16 +22,44 @@ import UserPanel from './pages/userPanel';
 import MyProfile from './pages/myProfile';
 import SupportCenter from './pages/supportCenter';
 
-import { useAppContext } from './context/AppContext';
+import { useAppContext } from './hooks/useAppContext';
 import Toast from './components/Toast';
 
-// Admin Layout
-function AdminLayout() {
-  const [collapsed, setCollapsed] = useState(false);
+// Shared Sidebar State
+function useSidebarState() {
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia('(max-width: 768px)').matches
+  );
+
+  const [collapsed, setCollapsed] = useState(
+    () => window.matchMedia('(max-width: 768px)').matches
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 768px)');
+
+    const handleResize = (event) => {
+      setIsMobile(event.matches);
+      setCollapsed(event.matches);
+    };
+
+    mediaQuery.addEventListener('change', handleResize);
+
+    return () => {
+      mediaQuery.removeEventListener('change', handleResize);
+    };
+  }, []);
 
   function toggleSidebar() {
     setCollapsed(prev => !prev);
   }
+
+  return { collapsed, isMobile, toggleSidebar };
+}
+
+// Admin Layout
+function AdminLayout() {
+  const { collapsed, isMobile, toggleSidebar } = useSidebarState();
 
   return (
     <div className="app">
@@ -39,6 +67,13 @@ function AdminLayout() {
         collapsed={collapsed}
         onToggle={toggleSidebar}
       />
+
+      {isMobile && !collapsed && (
+        <div
+          className="sidebar-backdrop"
+          onClick={toggleSidebar}
+        />
+      )}
 
       <main
         className={`main-content ${
@@ -69,11 +104,7 @@ function AdminLayout() {
 
 // User Layout
 function UserLayout() {
-  const [collapsed, setCollapsed] = useState(false);
-
-  function toggleSidebar() {
-    setCollapsed(prev => !prev);
-  }
+  const { collapsed, isMobile, toggleSidebar } = useSidebarState();
 
   return (
     <div className="app">
@@ -81,6 +112,13 @@ function UserLayout() {
         collapsed={collapsed}
         onToggle={toggleSidebar}
       />
+
+      {isMobile && !collapsed && (
+        <div
+          className="sidebar-backdrop"
+          onClick={toggleSidebar}
+        />
+      )}
 
       <main
         className={`main-content ${
@@ -134,10 +172,7 @@ function Layout() {
           />
         </Routes>
 
-        <Toast
-          toast={toast}
-          onClose={clearToast}
-        />
+        <Toast toast={toast} onClose={clearToast} />
       </>
     );
   }
@@ -146,10 +181,7 @@ function Layout() {
     return (
       <>
         <UserLayout />
-        <Toast
-          toast={toast}
-          onClose={clearToast}
-        />
+        <Toast toast={toast} onClose={clearToast} />
       </>
     );
   }
@@ -158,10 +190,7 @@ function Layout() {
     return (
       <>
         <AdminLayout />
-        <Toast
-          toast={toast}
-          onClose={clearToast}
-        />
+        <Toast toast={toast} onClose={clearToast} />
       </>
     );
   }

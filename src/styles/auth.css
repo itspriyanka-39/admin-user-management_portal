@@ -1,0 +1,319 @@
+/* =========================================
+   LOGIN PAGE
+========================================= */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px 16px;
+  background: #f7f5ff;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 35px;
+  background: #fff;
+  border: 1px solid #eee9ff;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(80, 60, 130, 0.10);
+}
+
+.login-card h1 {
+  margin: 0 0 8px;
+  color: #493783;
+  font-size: 28px;
+  text-align: center;
+}
+
+.login-card > p {
+  margin: 0 0 30px;
+  color: #88819b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.login-card label {
+  display: block;
+  margin-bottom: 8px;
+  color: #51476b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.login-card input {
+  width: 100%;
+  padding: 13px 14px;
+  margin: 0 0 20px;
+  border: 1px solid #e4def5;
+  border-radius: 9px;
+  outline: none;
+  background: #fcfbff;
+  color: #333;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.login-card input:focus {
+  border-color: #8b70d6;
+  box-shadow: 0 0 0 3px rgba(139, 112, 214, 0.12);
+}
+
+.login-card button[type="submit"] {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  background: #8064d9;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.login-card button[type="submit"]:hover {
+  background: #6c50c5;
+}
+
+.login-card .login-error {
+  margin: -8px 0 15px;
+  color: #d9534f;
+  font-size: 13px;
+  text-align: left;
+}
+
+.login-card .register-login-link {
+  margin: 15px 0 0;
+  color: #88819b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.register-login-link a {
+  color: #7c3aed;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.register-login-link a:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   LOGIN / REGISTER FORM FIELDS
+========================================= */
+
+.login-card .support-field,
+.register-card .support-field {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.login-card .support-field label,
+.register-card .support-field label {
+  margin: 0;
+  color: #51476b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-card .support-field input,
+.register-card .support-field input {
+  width: 100%;
+  height: 44px;
+  padding: 11px 14px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid #e4def5;
+  border-radius: 9px;
+  background: #fcfbff;
+  color: #333;
+  font-size: 14px;
+}
+
+.login-card .support-field input:focus,
+.register-card .support-field input:focus {
+  border-color: #8b70d6;
+  box-shadow: 0 0 0 3px rgba(139, 112, 214, 0.10);
+}
+
+.login-card .support-field .field-control,
+.register-card .support-field .field-control,
+.login-card .support-field .password-input-wrap,
+.register-card .support-field .password-input-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.login-card .support-field .password-input-wrap input,
+.register-card .support-field .password-input-wrap input {
+  padding-right: 46px !important;
+}
+
+.login-card .support-field .field-error,
+.register-card .support-field .field-error {
+  display: block;
+  margin: 0;
+  color: #dc3545;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.login-card .support-field .password-toggle,
+.register-card .support-field .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: auto;
+  height: auto;
+  padding: 5px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #746b88;
+  cursor: pointer;
+}
+
+.login-card .support-field .password-toggle:hover,
+.register-card .support-field .password-toggle:hover {
+  background: #f0ebfa;
+  color: #5d4b91;
+}
+
+/* =========================================
+   REGISTER PAGE
+========================================= */
+
+.register-card {
+  width: 100%;
+  max-width: 460px;
+  max-height: none;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: auto;
+  padding: 28px 32px;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.register-card h1 {
+  margin: 0 0 6px;
+  color: #493783;
+  font-size: 27px;
+}
+
+.register-card > p {
+  margin: 0 0 20px;
+  color: #88819b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.register-card > button[type="submit"] {
+  width: 100%;
+  margin: 5px 0 0;
+  padding: 13px;
+}
+
+.register-success {
+  width: 100%;
+  margin: 5px 0 10px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.register-card .register-login-link {
+  margin: 15px 0 0;
+  color: #88819b;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* =========================================
+   PASSWORD INPUT
+========================================= */
+
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 46px !important;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px;
+  transform: translateY(-50%);
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #746b88;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: #f0ebfa;
+  color: #5d4b91;
+}
+
+/* =========================================
+   VALIDATION
+========================================= */
+
+.field-error {
+  display: block;
+  margin-top: 4px;
+  color: #c03948;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.input-error,
+.support-field input.input-error,
+.support-field textarea.input-error,
+.user-modal input.input-error {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08) !important;
+}
+
+.password-input-wrap.input-error input {
+  border-color: #dc3545 !important;
+}
+
+.register-field.has-error input,
+.register-field.has-error .field-control input {
+  border: 1px solid #e05252 !important;
+  box-shadow: 0 0 0 2px rgba(224, 82, 82, 0.08);
+}

@@ -11,7 +11,7 @@ import {
 
 import StatCard from '../components/statCard';
 import StatusBadge from '../components/StatusBadge';
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../hooks/useAppContext';
 
 function Dashboard() {
   const { users, requests } = useAppContext();

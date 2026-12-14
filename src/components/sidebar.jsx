@@ -1,7 +1,7 @@
 
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../hooks/useAppContext';
 import ConfirmModal from './ConfirmModal';
 
 import {

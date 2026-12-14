@@ -10,7 +10,7 @@ import {
   UserX
 } from 'lucide-react';
 
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../hooks/useAppContext';
 import useDebounce from '../hooks/useDebounce';
 import PasswordInput from '../components/PasswordInput';
 import SearchBox from '../components/SearchBox';
@@ -321,7 +321,15 @@ function Users() {
       </div>
 
       {showForm && (
-        <div className="modal-overlay">
+        <div
+          className="modal-overlay"
+          onClick={e => {
+            if (e.target === e.currentTarget) {
+              setShowForm(false);
+              setFieldErrors({});
+            }
+          }}
+        >
 
           <div className="user-modal">
 
@@ -334,6 +342,7 @@ function Users() {
               </div>
 
               <button
+                type="button"
                 className="close-modal"
                 onClick={() => {
                   setShowForm(false);
@@ -467,20 +476,55 @@ function Users() {
                 </span>
               )}
 
-              <label>Status</label>
+              <div className="user-status-field">
+                <label>Account Status</label>
 
-              <select
-                value={formData.status}
-                onChange={e =>
-                  setFormData({
-                    ...formData,
-                    status: e.target.value
-                  })
-                }
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
+                <div className="user-status-options">
+
+                  <button
+                    type="button"
+                    className={`user-status-option active-option ${
+                      formData.status === 'Active' ? 'selected' : ''
+                    }`}
+                    aria-pressed={formData.status === 'Active'}
+                    onClick={() =>
+                      setFormData(previous => ({
+                        ...previous,
+                        status: 'Active'
+                      }))
+                    }
+                  >
+                    <UserCheck size={20} />
+
+                    <span>
+                      <strong>Active</strong>
+                      <small>Account is enabled</small>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`user-status-option inactive-option ${
+                      formData.status === 'Inactive' ? 'selected' : ''
+                    }`}
+                    aria-pressed={formData.status === 'Inactive'}
+                    onClick={() =>
+                      setFormData(previous => ({
+                        ...previous,
+                        status: 'Inactive'
+                      }))
+                    }
+                  >
+                    <UserX size={20} />
+
+                    <span>
+                      <strong>Inactive</strong>
+                      <small>Account is disabled</small>
+                    </span>
+                  </button>
+
+                </div>
+              </div>
 
               <div className="modal-actions">
 

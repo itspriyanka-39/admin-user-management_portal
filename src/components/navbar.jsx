@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -13,95 +13,97 @@ import {
   Ticket
 } from 'lucide-react';
 
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../hooks/useAppContext';
+import useClickOutside from '../hooks/useClickOutside';
 import ConfirmModal from './ConfirmModal';
 
 function Navbar({ collapsed = false, onToggle }) {
-  const { users, requests, auth, logout } = useAppContext();
+  const {
+    users = [],
+    auth,
+    logout,
+    notifications = [],
+    markNotificationAsRead
+  } = useAppContext();
+
   const navigate = useNavigate();
 
   const [showMenu, setShowMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const currentUser = auth.role === 'user'
-    ? users.find(user => String(user.id) === String(auth.userId))
+  const notificationRef = useRef(null);
+  const profileRef = useRef(null);
+
+  const role = String(auth?.role || '').trim().toLowerCase();
+
+  const currentUser = role === 'user'
+    ? users.find(
+        user => String(user.id) === String(auth?.userId)
+      )
     : null;
 
-  const displayName = auth.role === 'admin'
+  const displayName = role === 'admin'
     ? 'Admin'
     : currentUser?.name || 'User';
 
-  const displayRole = auth.role === 'admin'
+  const displayRole = role === 'admin'
     ? 'Administrator'
     : 'User';
 
-  const profilePath = auth.role === 'admin'
+  const profilePath = role === 'admin'
     ? '/users'
     : '/my-profile';
 
-  const profileLabel = auth.role === 'admin'
+  const profileLabel = role === 'admin'
     ? 'Manage Users'
     : 'My Profile';
 
-  // Separate read notification storage
-  const notificationStorageKey = auth.role === 'admin'
-    ? 'adminReadNotificationIds'
-    : `userReadNotificationIds_${auth.userId}`;
-
-  const [readNotificationIds, setReadNotificationIds] = useState(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(notificationStorageKey) || '[]'
-      );
-
-      return Array.isArray(saved) ? saved.map(String) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  // Filter notifications according to role
-  const notifications = (requests || []).filter(request => {
-    if (auth.role === 'admin') {
-      return request.status === 'Pending';
-    }
-
-    return (
-      String(request.userId) === String(auth.userId) &&
-      ['In Progress', 'Resolved'].includes(request.status)
-    );
-  });
-
-  // Show only unread notifications
-  const unreadNotifications = notifications.filter(
-    request => !readNotificationIds.includes(String(request.id))
+  useClickOutside(
+    notificationRef,
+    () => setShowNotifications(false),
+    showNotifications
   );
 
-  function markAsRead(request) {
-    const requestId = String(request.id);
+  useClickOutside(
+    profileRef,
+    () => setShowMenu(false),
+    showMenu
+  );
 
-    const updatedIds = [
-      ...new Set([...readNotificationIds, requestId])
-    ];
+  // Show only notifications belonging to the logged-in account.
+  const userNotifications = notifications.filter(notification => {
+    if (notification.recipientRole !== role) {
+      return false;
+    }
 
-    setReadNotificationIds(updatedIds);
+    if (role === 'user') {
+      return (
+        String(notification.recipientUserId) ===
+        String(auth?.userId)
+      );
+    }
 
-    localStorage.setItem(
-      notificationStorageKey,
-      JSON.stringify(updatedIds)
-    );
+    return role === 'admin';
+  });
+
+  const unreadNotifications = userNotifications.filter(
+    notification => !notification.isRead
+  );
+
+  function handleNotificationClick(notification) {
+    markNotificationAsRead(notification.id);
 
     setShowNotifications(false);
     setShowMenu(false);
 
-    if (auth.role === 'admin') {
+    if (role === 'admin') {
       navigate('/support-requests', {
-        state: { requestId: request.id }
+        state: { requestId: notification.requestId }
       });
     } else {
       navigate('/support-center', {
-        state: { requestId: request.id }
+        state: { requestId: notification.requestId }
       });
     }
   }
@@ -111,6 +113,7 @@ function Navbar({ collapsed = false, onToggle }) {
     setShowLogoutConfirm(false);
     setShowMenu(false);
     setShowNotifications(false);
+
     navigate('/login', { replace: true });
   }
 
@@ -122,9 +125,7 @@ function Navbar({ collapsed = false, onToggle }) {
   return (
     <>
       <header className="navbar">
-
         <div className="navbar-left">
-
           {collapsed && (
             <button
               type="button"
@@ -138,23 +139,25 @@ function Navbar({ collapsed = false, onToggle }) {
           )}
 
           <h3>Welcome back, {displayName}!</h3>
-
         </div>
 
         <div className="navbar-right">
 
           {/* NOTIFICATION BELL */}
-          <div className="notification-wrapper">
-
+          <div
+            className="notification-wrapper"
+            ref={notificationRef}
+          >
             <button
               className="notification-button"
               type="button"
               onClick={() => {
                 setShowMenu(false);
-                setShowNotifications(prev => !prev);
+                setShowNotifications(previous => !previous);
               }}
               aria-label={`Notifications: ${unreadNotifications.length} unread`}
               aria-expanded={showNotifications}
+              aria-haspopup="true"
             >
               <Bell size={20} />
 
@@ -169,59 +172,51 @@ function Navbar({ collapsed = false, onToggle }) {
 
             {showNotifications && (
               <div className="notification-dropdown">
-
                 <div className="notification-header">
                   <h4>Notifications</h4>
-                  <span>{unreadNotifications.length} Unread</span>
+                  <span>
+                    {unreadNotifications.length} Unread
+                  </span>
                 </div>
 
                 <div className="notification-list">
-
                   {unreadNotifications.length === 0 ? (
                     <div className="no-notifications">
                       <Bell size={25} />
                       <p>No new notifications</p>
                     </div>
                   ) : (
-                    unreadNotifications.slice(0, 10).map(request => (
+                    unreadNotifications.slice(0, 10).map(
+                      notification => (
+                        <button
+                          type="button"
+                          className="notification-item unread"
+                          key={notification.id}
+                          onClick={() =>
+                            handleNotificationClick(notification)
+                          }
+                        >
+                          <div className="notification-icon">
+                            <Ticket size={18} />
+                          </div>
 
-                      <button
-                        type="button"
-                        className="notification-item unread"
-                        key={request.id}
-                        onClick={() => markAsRead(request)}
-                      >
+                          <div className="notification-info">
+                            <strong>
+                              {notification.title || 'Support Request'}
+                            </strong>
 
-                        <div className="notification-icon">
-                          <Ticket size={18} />
-                        </div>
-
-                        <div className="notification-info">
-
-                          <strong>
-                            {request.subject || 'Support Request'}
-                          </strong>
-
-                          {auth.role === 'admin' ? (
                             <p>
-                              From: {request.userName || 'User'}
+                              {notification.message}
                             </p>
-                          ) : (
-                            <p>
-                              Your request status: {request.status}
-                            </p>
-                          )}
 
-                          <span>New notification</span>
+                            <span>New notification</span>
+                          </div>
 
-                        </div>
-
-                        <span className="unread-indicator" />
-
-                      </button>
-                    ))
+                          <span className="unread-indicator" />
+                        </button>
+                      )
+                    )
                   )}
-
                 </div>
 
                 {unreadNotifications.length > 10 && (
@@ -229,26 +224,25 @@ function Navbar({ collapsed = false, onToggle }) {
                     +{unreadNotifications.length - 10} more notifications
                   </div>
                 )}
-
               </div>
             )}
-
           </div>
 
           {/* PROFILE MENU */}
-          <div className="navbar-profile-wrapper">
-
+          <div
+            className="navbar-profile-wrapper"
+            ref={profileRef}
+          >
             <button
               type="button"
               className="admin-profile profile-menu-trigger"
               onClick={() => {
                 setShowNotifications(false);
-                setShowMenu(prev => !prev);
+                setShowMenu(previous => !previous);
               }}
               aria-expanded={showMenu}
               aria-haspopup="true"
             >
-
               <div className="admin-avatar">
                 <UserCircle size={25} />
               </div>
@@ -262,12 +256,10 @@ function Navbar({ collapsed = false, onToggle }) {
                 size={16}
                 className={`profile-chevron ${showMenu ? 'open' : ''}`}
               />
-
             </button>
 
             {showMenu && (
               <div className="profile-dropdown">
-
                 <div className="dropdown-user-info">
                   <strong>{displayName}</strong>
                   <span>{displayRole}</span>
@@ -278,7 +270,7 @@ function Navbar({ collapsed = false, onToggle }) {
                   className="dropdown-item"
                   onClick={handleProfileClick}
                 >
-                  {auth.role === 'admin'
+                  {role === 'admin'
                     ? <Users size={17} />
                     : <UserRound size={17} />
                   }
@@ -297,12 +289,9 @@ function Navbar({ collapsed = false, onToggle }) {
                   <LogOut size={17} />
                   <span>Logout</span>
                 </button>
-
               </div>
             )}
-
           </div>
-
         </div>
       </header>
 

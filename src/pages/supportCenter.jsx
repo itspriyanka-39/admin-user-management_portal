@@ -1,11 +1,13 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../hooks/useAppContext';
 import FormField from '../components/FormField';
 import StatusBadge from '../components/StatusBadge';
+import PriorityBadge from '../components/PriorityBadge';
 import ConfirmModal from '../components/ConfirmModal';
+import CustomSelect from '../components/CustomSelect';
 
 import {
   Send,
@@ -17,11 +19,24 @@ import {
   Ticket,
   Pencil,
   Save,
-  Trash2
+  Trash2,
+  RotateCcw,
+  Search
 } from 'lucide-react';
 
+function createRecordId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 function SupportCenter() {
-  const { users, requests, setRequests, auth, notify } = useAppContext();
+  const {
+    users,
+    requests,
+    setRequests,
+    auth,
+    notify,
+    addNotification
+  } = useAppContext();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -35,56 +50,103 @@ function SupportCenter() {
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('Technical');
   const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState('Medium');
 
   const [fieldErrors, setFieldErrors] = useState({});
   const [editFieldErrors, setEditFieldErrors] = useState({});
 
-  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [replyMessage, setReplyMessage] = useState('');
+  const [replyError, setReplyError] = useState('');
+
+  const [localSelectedRequestId, setLocalSelectedRequestId] = useState(null);
   const [editingRequest, setEditingRequest] = useState(null);
   const [deleteRequest, setDeleteRequest] = useState(null);
 
   const [editSubject, setEditSubject] = useState('');
   const [editCategory, setEditCategory] = useState('Technical');
   const [editDescription, setEditDescription] = useState('');
+  const [editPriority, setEditPriority] = useState('Medium');
+
+  // MY REQUESTS FILTERS
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [priorityFilter, setPriorityFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+
+  const selectedRequestId =
+    localSelectedRequestId ?? location.state?.requestId ?? null;
+
+  const selectedRequest = requests.find(
+    request =>
+      String(request.id) === String(selectedRequestId) &&
+      String(request.userId) === String(userId)
+  );
 
   const myRequests = requests.filter(
     request => String(request.userId) === String(userId)
   );
 
-  // Open request from Navbar notification
-  useEffect(() => {
-    const requestId = location.state?.requestId;
+  // FILTERED USER REQUESTS
+  const filteredMyRequests = myRequests.filter(request => {
+    const searchText = search.trim().toLowerCase();
 
-    if (requestId == null) return;
+    const matchesSearch =
+      !searchText ||
+      String(request.subject || '').toLowerCase().includes(searchText);
 
-    const matchingRequest = requests.find(
-      request =>
-        String(request.id) === String(requestId) &&
-        String(request.userId) === String(userId)
+    const matchesStatus =
+      statusFilter === 'All' || request.status === statusFilter;
+
+    const matchesPriority =
+      priorityFilter === 'All' ||
+      (request.priority || 'Medium') === priorityFilter;
+
+    const matchesCategory =
+      categoryFilter === 'All' ||
+      request.category === categoryFilter;
+
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesPriority &&
+      matchesCategory
     );
+  });
 
-    if (matchingRequest) {
-      setSelectedRequest(matchingRequest);
+  const clearNotificationRouteState = useCallback(() => {
+    if (location.state?.requestId != null) {
+      navigate(location.pathname, {
+        replace: true,
+        state: null
+      });
     }
+  }, [location.pathname, location.state?.requestId, navigate]);
 
-    navigate(location.pathname, {
-      replace: true,
-      state: null
-    });
-  }, [location.state, location.pathname, requests, userId, navigate]);
+  const closeSelectedRequest = useCallback(() => {
+    setLocalSelectedRequestId(null);
+    setReplyMessage('');
+    setReplyError('');
+    clearNotificationRouteState();
+  }, [clearNotificationRouteState]);
 
-  // Keep selected request details updated
+  // CLOSE REQUEST DETAILS MODAL WITH ESCAPE
   useEffect(() => {
     if (!selectedRequest) return;
 
-    const updatedRequest = requests.find(
-      request => String(request.id) === String(selectedRequest.id)
-    );
+    const handleEscape = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSelectedRequest();
+      }
+    };
 
-    if (updatedRequest) {
-      setSelectedRequest(updatedRequest);
-    }
-  }, [requests]);
+    window.addEventListener('keydown', handleEscape);
+
+    return () => {
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [selectedRequest, closeSelectedRequest]);
 
   const pending = myRequests.filter(
     request => request.status === 'Pending'
@@ -98,6 +160,7 @@ function SupportCenter() {
     request => request.status === 'Resolved'
   ).length;
 
+  // SUBMIT NEW SUPPORT REQUEST
   function handleSubmit(e) {
     e.preventDefault();
 
@@ -110,6 +173,11 @@ function SupportCenter() {
 
     if (nextErrors.subject || nextErrors.description) return;
 
+    if (!currentUser) {
+      notify('User details not found. Please login again.', 'error');
+      return;
+    }
+
     const today = new Date();
 
     const date = [
@@ -119,14 +187,16 @@ function SupportCenter() {
     ].join('-');
 
     const newRequest = {
-      id: Date.now(),
+      id: createRecordId(),
       userId: currentUser.id,
       userName: currentUser.name,
       subject: subject.trim(),
       category,
       date,
       status: 'Pending',
-      description: description.trim()
+      priority,
+      description: description.trim(),
+      replies: []
     };
 
     setRequests(previousRequests => [
@@ -134,9 +204,18 @@ function SupportCenter() {
       ...previousRequests
     ]);
 
+    // NOTIFY ADMIN ABOUT NEW SUPPORT REQUEST
+    addNotification({
+      recipientRole: 'admin',
+      requestId: newRequest.id,
+      title: 'New Support Request',
+      message: `${currentUser.name} submitted a new support request: "${newRequest.subject}".`
+    });
+
     setSubject('');
     setCategory('Technical');
     setDescription('');
+    setPriority('Medium');
     setFieldErrors({});
 
     notify(
@@ -145,12 +224,119 @@ function SupportCenter() {
     );
   }
 
+  // SEND USER REPLY
+  function handleSendReply(e) {
+    e.preventDefault();
+
+    const message = replyMessage.trim();
+
+    if (!message) {
+      setReplyError('Please enter a message.');
+      return;
+    }
+
+    const latestRequest = requests.find(
+      request =>
+        String(request.id) === String(selectedRequestId) &&
+        String(request.userId) === String(userId)
+    );
+
+    if (
+      !latestRequest ||
+      !['Pending', 'In Progress'].includes(latestRequest.status)
+    ) {
+      notify('You cannot reply to this ticket.', 'error');
+      return;
+    }
+
+    const newReply = {
+      id: createRecordId(),
+      senderRole: 'user',
+      senderName: currentUser.name,
+      message,
+      createdAt: new Date().toISOString()
+    };
+
+    setRequests(previousRequests =>
+      previousRequests.map(request =>
+        String(request.id) === String(selectedRequestId) &&
+        String(request.userId) === String(userId) &&
+        ['Pending', 'In Progress'].includes(request.status)
+          ? {
+              ...request,
+              replies: [
+                ...(Array.isArray(request.replies) ? request.replies : []),
+                newReply
+              ]
+            }
+          : request
+      )
+    );
+
+    addNotification({
+      recipientRole: 'admin',
+      requestId: selectedRequest.id,
+      title: 'New Ticket Reply',
+      message: `${currentUser.name} replied to "${selectedRequest.subject}".`
+    });
+
+    setReplyMessage('');
+    setReplyError('');
+
+    notify('Reply sent successfully.', 'success');
+  }
+
+  // REOPEN RESOLVED TICKET
+  function handleReopenTicket() {
+    if (!selectedRequest) return;
+
+    const latestRequest = requests.find(
+      request =>
+        String(request.id) === String(selectedRequest.id) &&
+        String(request.userId) === String(userId)
+    );
+
+    if (!latestRequest || latestRequest.status !== 'Resolved') {
+      notify('This ticket cannot be reopened.', 'error');
+      return;
+    }
+
+    setRequests(previousRequests =>
+      previousRequests.map(request =>
+        String(request.id) === String(selectedRequest.id) &&
+        String(request.userId) === String(userId) &&
+        request.status === 'Resolved'
+          ? {
+              ...request,
+              status: 'Pending'
+            }
+          : request
+      )
+    );
+
+    addNotification({
+      recipientRole: 'admin',
+      requestId: selectedRequest.id,
+      title: 'Ticket Reopened',
+      message: `${currentUser.name} reopened "${selectedRequest.subject}".`
+    });
+
+    notify('Ticket reopened successfully.', 'success');
+  }
+
+  // OPEN EDIT FORM
   function openEditForm(request) {
+    if (request.status !== 'Pending') {
+      notify('Only pending requests can be edited.', 'error');
+      return;
+    }
+
     setEditFieldErrors({});
     setEditingRequest(request);
     setEditSubject(request.subject);
     setEditCategory(request.category);
     setEditDescription(request.description);
+    setEditPriority(request.priority || 'Medium');
   }
 
   function closeEditForm() {
@@ -158,6 +344,7 @@ function SupportCenter() {
     setEditFieldErrors({});
   }
 
+  // UPDATE SUPPORT REQUEST
   function handleEditSubmit(e) {
     e.preventDefault();
 
@@ -190,7 +377,8 @@ function SupportCenter() {
               ...request,
               subject: editSubject.trim(),
               category: editCategory,
-              description: editDescription.trim()
+              description: editDescription.trim(),
+              priority: editPriority
             }
           : request
       )
@@ -199,44 +387,48 @@ function SupportCenter() {
     setEditingRequest(null);
     setEditFieldErrors({});
 
-    notify(
-      'Your support request has been updated successfully.',
-      'success'
-    );
+    notify('Your support request has been updated successfully.', 'success');
   }
 
-  // Delete user's own support request
+  // DELETE SUPPORT REQUEST
   function handleDeleteRequest() {
     if (!deleteRequest) return;
 
     const requestId = String(deleteRequest.id);
+
+    const latestRequest = requests.find(
+      request =>
+        String(request.id) === requestId &&
+        String(request.userId) === String(userId)
+    );
+
+    if (!latestRequest || latestRequest.status !== 'Pending') {
+      setDeleteRequest(null);
+      notify('Only pending requests can be deleted.', 'error');
+      return;
+    }
 
     setRequests(previousRequests =>
       previousRequests.filter(
         request =>
           !(
             String(request.id) === requestId &&
-            String(request.userId) === String(userId)
+            String(request.userId) === String(userId) &&
+            request.status === 'Pending'
           )
       )
     );
 
-    if (
-      selectedRequest &&
-      String(selectedRequest.id) === requestId
-    ) {
-      setSelectedRequest(null);
+    if (String(selectedRequestId) === requestId) {
+      setLocalSelectedRequestId(null);
+      clearNotificationRouteState();
     }
 
-    if (
-      editingRequest &&
-      String(editingRequest.id) === requestId
-    ) {
+    if (editingRequest && String(editingRequest.id) === requestId) {
       setEditingRequest(null);
     }
 
     setDeleteRequest(null);
-
     notify('Support request deleted successfully.', 'success');
   }
 
@@ -261,7 +453,7 @@ function SupportCenter() {
           </div>
         </div>
 
-        {/* REQUEST SUMMARY */}
+        {/* USER REQUEST STATS */}
         <div className="support-user-stats">
 
           <div className="support-user-stat">
@@ -306,7 +498,7 @@ function SupportCenter() {
 
         </div>
 
-        {/* NEW REQUEST FORM */}
+        {/* SUBMIT NEW REQUEST */}
         <div className="support-form-card">
 
           <div className="support-section-heading">
@@ -326,22 +518,38 @@ function SupportCenter() {
                   className={fieldErrors.subject ? 'input-error' : ''}
                   onChange={e => {
                     setSubject(e.target.value);
-                    setFieldErrors(prev => ({ ...prev, subject: '' }));
+                    setFieldErrors(prev => ({
+                      ...prev,
+                      subject: ''
+                    }));
                   }}
                   aria-invalid={Boolean(fieldErrors.subject)}
                 />
               </FormField>
 
               <FormField label="Category *">
-                <select
+                <CustomSelect
                   value={category}
-                  onChange={e => setCategory(e.target.value)}
-                >
-                  <option value="Technical">Technical</option>
-                  <option value="Account">Account</option>
-                  <option value="Billing">Billing</option>
-                  <option value="Other">Other</option>
-                </select>
+                  onChange={setCategory}
+                  options={[
+                    { value: 'Technical', label: 'Technical' },
+                    { value: 'Account', label: 'Account' },
+                    { value: 'Billing', label: 'Billing' },
+                    { value: 'Other', label: 'Other' }
+                  ]}
+                />
+              </FormField>
+
+              <FormField label="Priority *">
+                <CustomSelect
+                  value={priority}
+                  onChange={setPriority}
+                  options={[
+                    { value: 'Low', label: 'Low' },
+                    { value: 'Medium', label: 'Medium' },
+                    { value: 'High', label: 'High' }
+                  ]}
+                />
               </FormField>
 
             </div>
@@ -354,7 +562,10 @@ function SupportCenter() {
                 className={fieldErrors.description ? 'input-error' : ''}
                 onChange={e => {
                   setDescription(e.target.value);
-                  setFieldErrors(prev => ({ ...prev, description: '' }));
+                  setFieldErrors(prev => ({
+                    ...prev,
+                    description: ''
+                  }));
                 }}
                 aria-invalid={Boolean(fieldErrors.description)}
               />
@@ -368,7 +579,7 @@ function SupportCenter() {
           </form>
         </div>
 
-        {/* MY REQUESTS */}
+        {/* MY SUPPORT REQUESTS */}
         <div className="my-support-requests-card">
 
           <div className="support-section-heading">
@@ -386,87 +597,173 @@ function SupportCenter() {
 
           ) : (
 
-            <div className="support-requests-table-wrapper">
+            <>
+              {/* REQUEST FILTERS */}
+              <div className="support-user-filters">
 
-              <table className="support-requests-table">
+                <div className="support-filter-search">
+                  <Search size={17} />
+                  <input
+                    type="text"
+                    placeholder="Search by subject..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                  />
+                </div>
 
-                <thead>
-                  <tr>
-                    <th>Subject</th>
-                    <th>Category</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
+                <CustomSelect
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: 'All', label: 'All Status' },
+                    { value: 'Pending', label: 'Pending' },
+                    { value: 'In Progress', label: 'In Progress' },
+                    { value: 'Resolved', label: 'Resolved' }
+                  ]}
+                />
 
-                <tbody>
-                  {myRequests.map(request => (
+                <CustomSelect
+                  value={priorityFilter}
+                  onChange={setPriorityFilter}
+                  options={[
+                    { value: 'All', label: 'All Priorities' },
+                    { value: 'High', label: 'High Priority' },
+                    { value: 'Medium', label: 'Medium Priority' },
+                    { value: 'Low', label: 'Low Priority' }
+                  ]}
+                />
 
-                    <tr key={request.id}>
+                <CustomSelect
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  options={[
+                    { value: 'All', label: 'All Categories' },
+                    { value: 'Technical', label: 'Technical' },
+                    { value: 'Account', label: 'Account' },
+                    { value: 'Billing', label: 'Billing' },
+                    { value: 'Other', label: 'Other' }
+                  ]}
+                />
 
-                      <td>{request.subject}</td>
-                      <td>{request.category}</td>
-                      <td>{request.date}</td>
+              </div>
 
-                      <td>
-                        <StatusBadge status={request.status} />
-                      </td>
+              {/* REQUESTS TABLE */}
+              <div className="support-requests-table-wrapper">
 
-                      <td>
-                        <div className="support-action-buttons">
+                <table className="support-requests-table">
 
-                          <button
-                            type="button"
-                            className="support-view-btn"
-                            onClick={() => setSelectedRequest(request)}
-                          >
-                            <Eye size={16} />
-                            View
-                          </button>
-
-                          {request.status === 'Pending' && (
-                            <button
-                              type="button"
-                              className="support-edit-btn"
-                              onClick={() => openEditForm(request)}
-                            >
-                              <Pencil size={16} />
-                              Edit
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            className="support-delete-btn"
-                            onClick={() => setDeleteRequest(request)}
-                          >
-                            <Trash2 size={16} />
-                            Delete
-                          </button>
-
-                        </div>
-                      </td>
-
+                  <thead>
+                    <tr>
+                      <th>Subject</th>
+                      <th>Category</th>
+                      <th>Priority</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
+                  </thead>
 
-                  ))}
-                </tbody>
+                  <tbody>
 
-              </table>
+                    {filteredMyRequests.length > 0 ? (
 
-            </div>
+                      filteredMyRequests.map(request => (
+
+                        <tr key={request.id}>
+                          <td>{request.subject}</td>
+                          <td>{request.category}</td>
+
+                          <td>
+                            <PriorityBadge priority={request.priority} />
+                          </td>
+
+                          <td>{request.date}</td>
+
+                          <td>
+                            <StatusBadge status={request.status} />
+                          </td>
+
+                          <td>
+                            <div className="support-action-buttons">
+
+                              <button
+                                type="button"
+                                className="support-view-btn"
+                                onClick={() => {
+                                  setLocalSelectedRequestId(request.id);
+                                  setReplyMessage('');
+                                  setReplyError('');
+                                }}
+                              >
+                                <Eye size={16} />
+                                View
+                              </button>
+
+                              {request.status === 'Pending' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="support-edit-btn"
+                                    onClick={() => openEditForm(request)}
+                                  >
+                                    <Pencil size={16} />
+                                    Edit
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="support-delete-btn"
+                                    onClick={() => setDeleteRequest(request)}
+                                  >
+                                    <Trash2 size={16} />
+                                    Delete
+                                  </button>
+                                </>
+                              )}
+
+                            </div>
+                          </td>
+                        </tr>
+
+                      ))
+
+                    ) : (
+
+                      <tr>
+                        <td colSpan="6" className="no-users">
+                          No matching support requests found.
+                        </td>
+                      </tr>
+
+                    )}
+
+                  </tbody>
+
+                </table>
+
+              </div>
+            </>
 
           )}
 
         </div>
 
-        {/* VIEW DETAILS MODAL */}
+        {/* REQUEST DETAILS MODAL */}
         {selectedRequest && (
 
-          <div className="modal-overlay">
+          <div
+            className="user-request-details-overlay"
+            onClick={e => {
+              if (e.target === e.currentTarget) {
+                closeSelectedRequest();
+              }
+            }}
+          >
 
-            <div className="user-modal support-detail-modal">
+            <div
+              className="user-request-details-modal"
+              onClick={e => e.stopPropagation()}
+            >
 
               <div className="modal-header">
                 <div>
@@ -477,7 +774,8 @@ function SupportCenter() {
                 <button
                   type="button"
                   className="close-modal"
-                  onClick={() => setSelectedRequest(null)}
+                  onClick={closeSelectedRequest}
+                  aria-label="Close request details"
                 >
                   <X size={20} />
                 </button>
@@ -491,6 +789,11 @@ function SupportCenter() {
 
                 <p>
                   <strong>Category:</strong> {selectedRequest.category}
+                </p>
+
+                <p>
+                  <strong>Priority:</strong>{' '}
+                  <PriorityBadge priority={selectedRequest.priority} />
                 </p>
 
                 <p>
@@ -508,6 +811,121 @@ function SupportCenter() {
 
               </div>
 
+              {/* CONVERSATION */}
+              <div className="ticket-conversation">
+
+                <div className="support-section-heading">
+                  <h3>Conversation</h3>
+                  <p>Communicate with our support team.</p>
+                </div>
+
+                <div className="ticket-replies">
+
+                  {(!selectedRequest.replies ||
+                    selectedRequest.replies.length === 0) ? (
+
+                    <div className="support-empty-state">
+                      <MessageSquare size={25} />
+                      <p>No replies yet. Start the conversation!</p>
+                    </div>
+
+                  ) : (
+
+                    [...selectedRequest.replies]
+                      .sort(
+                        (a, b) =>
+                          new Date(a.createdAt) - new Date(b.createdAt)
+                      )
+                      .map(reply => (
+                        <div
+                          key={reply.id}
+                          className={`ticket-reply ${
+                            String(reply.senderRole || '').toLowerCase() ===
+                            String(auth?.role || '').toLowerCase()
+                              ? 'own-reply'
+                              : 'other-reply'
+                          }`}
+                        >
+
+                          <div className="ticket-reply-header">
+                            <strong>{reply.senderName || 'Admin'}</strong>
+
+                            <span>
+                              {new Date(reply.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+
+                          <p>{reply.message}</p>
+
+                          <small>
+                            {reply.senderRole === 'user' ? 'You' : 'Admin'}
+                          </small>
+
+                        </div>
+                      ))
+
+                  )}
+
+                </div>
+
+                {/* RESOLVED TICKET / REOPEN */}
+                {selectedRequest.status === 'Resolved' ? (
+
+                  <div className="ticket-resolved-message">
+                    <CheckCircle size={18} />
+                    This ticket is resolved.
+
+                    <button
+                      type="button"
+                      className="support-reopen-btn"
+                      onClick={handleReopenTicket}
+                    >
+                      <RotateCcw size={16} />
+                      Reopen Ticket
+                    </button>
+                  </div>
+
+                ) : (
+
+                  <form
+                    className="ticket-reply-form"
+                    onSubmit={handleSendReply}
+                    noValidate
+                  >
+
+                    <FormField
+                      label="Your Reply"
+                      error={replyError}
+                    >
+
+                      <textarea
+                        rows="3"
+                        placeholder="Write your message..."
+                        value={replyMessage}
+                        className={replyError ? 'input-error' : ''}
+                        onChange={e => {
+                          setReplyMessage(e.target.value);
+                          setReplyError('');
+                        }}
+                        aria-invalid={Boolean(replyError)}
+                      />
+
+                    </FormField>
+
+                    <button
+                      type="submit"
+                      className="support-submit-btn"
+                    >
+                      <Send size={17} />
+                      Send Reply
+                    </button>
+
+                  </form>
+
+                )}
+
+              </div>
+
             </div>
 
           </div>
@@ -517,9 +935,19 @@ function SupportCenter() {
         {/* EDIT REQUEST MODAL */}
         {editingRequest && (
 
-          <div className="modal-overlay">
+          <div
+            className="modal-overlay"
+            onClick={e => {
+              if (e.target === e.currentTarget) {
+                closeEditForm();
+              }
+            }}
+          >
 
-            <div className="user-modal support-edit-modal">
+            <div
+              className="user-modal support-edit-modal"
+              onClick={e => e.stopPropagation()}
+            >
 
               <div className="modal-header">
                 <div>
@@ -558,15 +986,28 @@ function SupportCenter() {
                 </FormField>
 
                 <FormField label="Category *">
-                  <select
+                  <CustomSelect
                     value={editCategory}
-                    onChange={e => setEditCategory(e.target.value)}
-                  >
-                    <option value="Technical">Technical</option>
-                    <option value="Account">Account</option>
-                    <option value="Billing">Billing</option>
-                    <option value="Other">Other</option>
-                  </select>
+                    onChange={setEditCategory}
+                    options={[
+                      { value: 'Technical', label: 'Technical' },
+                      { value: 'Account', label: 'Account' },
+                      { value: 'Billing', label: 'Billing' },
+                      { value: 'Other', label: 'Other' }
+                    ]}
+                  />
+                </FormField>
+
+                <FormField label="Priority *">
+                  <CustomSelect
+                    value={editPriority}
+                    onChange={setEditPriority}
+                    options={[
+                      { value: 'Low', label: 'Low' },
+                      { value: 'Medium', label: 'Medium' },
+                      { value: 'High', label: 'High' }
+                    ]}
+                  />
                 </FormField>
 
                 <FormField
@@ -632,6 +1073,7 @@ function SupportCenter() {
         onConfirm={handleDeleteRequest}
         danger
       />
+
     </>
   );
 }

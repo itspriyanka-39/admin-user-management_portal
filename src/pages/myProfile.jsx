@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { useAppContext } from '../context/AppContext';
+import { useAppContext } from '../hooks/useAppContext';
 import FormField from '../components/FormField';
 import StatusBadge from '../components/StatusBadge';
 import PasswordInput from '../components/PasswordInput';

@@ -1,4 +1,6 @@
 
+import { createPortal } from 'react-dom';
+
 export default function ConfirmModal({
   open,
   title = 'Please confirm',
@@ -11,8 +13,8 @@ export default function ConfirmModal({
 }) {
   if (!open) return null;
 
-  return (
-    <div className="modal-overlay">
+  return createPortal(
+    <div className="modal-overlay confirm-overlay">
       <div
         className="user-modal confirm-modal"
         role="dialog"
@@ -44,6 +46,7 @@ export default function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
