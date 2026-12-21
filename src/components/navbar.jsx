@@ -19,7 +19,6 @@ import ConfirmModal from './ConfirmModal';
 
 function Navbar({ collapsed = false, onToggle }) {
   const {
-    users = [],
     auth,
     logout,
     notifications = [],
@@ -37,14 +36,11 @@ function Navbar({ collapsed = false, onToggle }) {
 
   const role = String(auth?.role || '').trim().toLowerCase();
 
-  const currentUser = role === 'user'
-    ? users.find(
-        user => String(user.id) === String(auth?.userId)
-      )
-    : null;
+  // Get logged-in user directly from backend authentication
+  const currentUser = auth?.user;
 
   const displayName = role === 'admin'
-    ? 'Admin'
+    ? currentUser?.name || 'Admin'
     : currentUser?.name || 'User';
 
   const displayRole = role === 'admin'
@@ -205,9 +201,7 @@ function Navbar({ collapsed = false, onToggle }) {
                               {notification.title || 'Support Request'}
                             </strong>
 
-                            <p>
-                              {notification.message}
-                            </p>
+                            <p>{notification.message}</p>
 
                             <span>New notification</span>
                           </div>

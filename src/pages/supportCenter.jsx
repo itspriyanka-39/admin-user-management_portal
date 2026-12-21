@@ -40,12 +40,15 @@ function SupportCenter() {
 
   const location = useLocation();
   const navigate = useNavigate();
+const currentUser = auth.user || users.find(
+  user =>
+    String(user.id) === String(auth.userId)
+);
 
-  const userId = auth.userId;
+const userId = String(
+  currentUser?._id || currentUser?.id || auth.userId || ''
+);
 
-  const currentUser = users.find(
-    user => String(user.id) === String(userId)
-  );
 
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('Technical');

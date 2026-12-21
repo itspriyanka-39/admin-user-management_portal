@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../hooks/useAppContext';
+import { registerUser } from '../services/authService';
 import FormField from '../components/FormField';
 import PasswordInput from '../components/PasswordInput';
 
 function Register() {
   const navigate = useNavigate();
-  const { users, setUsers, notify } = useAppContext();
+  const { notify } = useAppContext();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -18,6 +19,8 @@ function Register() {
   });
 
   const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name } = e.target;
@@ -36,9 +39,11 @@ function Register() {
       ...prev,
       [name]: ''
     }));
+
+    setFormError('');
   }
 
-  function handleRegister(e) {
+  async function handleRegister(e) {
     e.preventDefault();
 
     const name = formData.name.trim();
@@ -55,10 +60,6 @@ function Register() {
       errors.email = 'Email address is required.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errors.email = 'Please enter a valid email address.';
-    } else if (
-      users.some(user => user.email.trim().toLowerCase() === email)
-    ) {
-      errors.email = 'This email is already registered.';
     }
 
     if (!phone) {
@@ -80,42 +81,52 @@ function Register() {
     }
 
     setFieldErrors(errors);
+    setFormError('');
 
     if (Object.keys(errors).length > 0) return;
 
-    const newUser = {
-      id: Date.now(),
-      name,
-      email,
-      phone,
-      password: formData.password,
-      status: 'Active'
-    };
+    try {
+      setIsSubmitting(true);
 
-    setUsers(previousUsers => [...previousUsers, newUser]);
+      await registerUser({
+        name,
+        email,
+        phone,
+        password: formData.password
+      });
 
-    setFormData({
-      name: '',
-      email: '',
-      phone: '',
-      password: '',
-      confirmPassword: ''
-    });
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+        confirmPassword: ''
+      });
 
-    notify('Registration successful! Please login.');
+      notify('Registration successful! Please login.');
 
-    setTimeout(() => navigate('/login'), 1200);
+      navigate('/login', { replace: true });
+    } catch (error) {
+      setFormError(error.message || 'Registration failed.');
+
+      if (error.message?.toLowerCase().includes('email')) {
+        setFieldErrors(prev => ({
+          ...prev,
+          email: error.message
+        }));
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <div className="login-page">
-
       <form
         className="login-card register-card"
         onSubmit={handleRegister}
         noValidate
       >
-
         <h1>Create Account</h1>
         <p>Register to access your user panel.</p>
 
@@ -191,17 +202,20 @@ function Register() {
           </div>
         </FormField>
 
-        <button type="submit">Create Account</button>
+        {formError && (
+          <p className="login-error">{formError}</p>
+        )}
+
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Creating Account...' : 'Create Account'}
+        </button>
 
         <p className="register-login-link">
           Already have an account? <Link to="/login">Login</Link>
         </p>
-
       </form>
-
     </div>
   );
 }
 
 export default Register;
-

@@ -23,3 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 admin-management-portal-fixed/
+# Backend environment variables
+Backend/.env
+
+# Dependencies
+Backend/node_modules/
+
+# Postman local files
+postman/
+.postman/

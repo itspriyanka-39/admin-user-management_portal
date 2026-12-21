@@ -1,5 +1,9 @@
 
 import { createContext, useState, useEffect } from 'react';
+import {
+  loginUser,
+  getCurrentUser
+} from '../services/authService';
 
 const AppContext = createContext(null);
 
@@ -16,27 +20,6 @@ function getStoredData(key, defaultData) {
   }
 
   return defaultData;
-}
-
-function getInitialUsers() {
-  const users = getStoredData('adminUsers', []);
-
-  const demoUserExists = users.some(
-    user => user.email === 'user@gmail.com'
-  );
-
-  if (!demoUserExists) {
-    users.push({
-      id: Date.now(),
-      name: 'Demo User',
-      email: 'user@gmail.com',
-      password: 'user123',
-      role: 'user',
-      status: 'Active'
-    });
-  }
-
-  return users;
 }
 
 function normalizeRequests(data) {
@@ -60,18 +43,61 @@ function getInitialNotifications() {
 }
 
 export function AppProvider({ children }) {
-  const [users, setUsers] = useState(getInitialUsers);
+  const [users, setUsers] = useState(() =>
+    getStoredData('adminUsers', [])
+  );
+
   const [requests, setRequests] = useState(getInitialRequests);
   const [notifications, setNotifications] = useState(
     getInitialNotifications
   );
 
-  const [auth, setAuth] = useState(() => ({
-    role: sessionStorage.getItem('userRole'),
-    userId: Number(sessionStorage.getItem('userId')) || null
-  }));
+  const [auth, setAuth] = useState({
+    role: null,
+    userId: null,
+    user: null
+  });
 
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+
+  // RESTORE LOGIN SESSION
+  useEffect(() => {
+    async function restoreSession() {
+      const token = localStorage.getItem('token');
+
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const data = await getCurrentUser(token);
+        const currentUser = data.user || data;
+
+        if (currentUser.status !== 'Active') {
+          throw new Error('Your account is inactive.');
+        }
+
+        setAuth({
+          role: currentUser.role,
+          userId: currentUser._id || currentUser.id,
+          user: currentUser
+        });
+      } catch (error) {
+        localStorage.removeItem('token');
+        setAuth({
+          role: null,
+          userId: null,
+          user: null
+        });
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    restoreSession();
+  }, []);
 
   // SAVE USERS
   useEffect(() => {
@@ -111,7 +137,7 @@ export function AppProvider({ children }) {
     );
   }, [requests]);
 
-  // SYNC SUPPORT REQUESTS FROM OTHER TABS
+  // SYNC SUPPORT REQUESTS
   useEffect(() => {
     function handleRequestStorage(event) {
       if (event.key !== 'supportRequests') return;
@@ -144,7 +170,7 @@ export function AppProvider({ children }) {
     );
   }, [notifications]);
 
-  // SYNC NOTIFICATIONS FROM OTHER TABS
+  // SYNC NOTIFICATIONS
   useEffect(() => {
     function handleNotificationStorage(event) {
       if (event.key !== 'ticketNotifications') return;
@@ -169,56 +195,31 @@ export function AppProvider({ children }) {
     };
   }, []);
 
-  // AUTO LOGOUT IF USER IS DEACTIVATED OR DELETED
-  useEffect(() => {
-    if (auth.role !== 'user' || !auth.userId) return;
+  // LOGIN USING BACKEND API
+  async function login(email, password) {
+    const data = await loginUser({ email, password });
+    const currentUser = data.user;
 
-    const activeUser = users.find(
-      user => String(user.id) === String(auth.userId)
-    );
+    localStorage.setItem('token', data.token);
 
-    if (activeUser && activeUser.status === 'Active') return;
+    setAuth({
+      role: currentUser.role,
+      userId: currentUser._id || currentUser.id,
+      user: currentUser
+    });
 
-    const message = !activeUser
-      ? 'Your account has been deleted. You have been logged out.'
-      : 'Your account has been deactivated. You have been logged out.';
-
-    const timeoutId = window.setTimeout(() => {
-      sessionStorage.clear();
-
-      setToast({
-        message,
-        type: 'error',
-        id: Date.now()
-      });
-
-      setAuth({
-        role: null,
-        userId: null
-      });
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [users, auth.role, auth.userId]);
-
-  // LOGIN
-  function login(role, userId = null) {
-    sessionStorage.clear();
-
-    sessionStorage.setItem('isLoggedIn', 'true');
-    sessionStorage.setItem('userRole', role);
-
-    if (userId !== null) {
-      sessionStorage.setItem('userId', String(userId));
-    }
-
-    setAuth({ role, userId });
+    return currentUser;
   }
 
   // LOGOUT
   function logout() {
-    sessionStorage.clear();
-    setAuth({ role: null, userId: null });
+    localStorage.removeItem('token');
+
+    setAuth({
+      role: null,
+      userId: null,
+      user: null
+    });
   }
 
   // SHOW TOAST
@@ -279,6 +280,7 @@ export function AppProvider({ children }) {
         requests,
         setRequests,
         auth,
+        loading,
         login,
         logout,
         toast,

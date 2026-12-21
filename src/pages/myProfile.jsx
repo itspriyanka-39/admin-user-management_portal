@@ -17,8 +17,11 @@ import {
 function MyProfile() {
   const { users, setUsers, auth, notify } = useAppContext();
 
-  const userId = auth.userId;
-  const currentUser = users.find(user => user.id === userId);
+const userId = auth.userId;
+const currentUser = auth.user || users.find(
+  user => String(user.id) === String(userId)
+);
+  
 
   const [isEditing, setIsEditing] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);

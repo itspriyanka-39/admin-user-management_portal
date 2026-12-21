@@ -7,15 +7,16 @@ import FormField from '../components/FormField';
 
 function Login() {
   const navigate = useNavigate();
-  const { users, login } = useAppContext();
+  const { login } = useAppContext();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
 
     setFormError('');
@@ -37,38 +38,21 @@ function Login() {
 
     if (Object.keys(errors).length > 0) return;
 
-    // Admin Login
-    if (
-      cleanEmail === 'admin@gmail.com' &&
-      password === 'Admin@123'
-    ) {
-      login('admin');
-      navigate('/', { replace: true });
-      return;
+    try {
+      setIsSubmitting(true);
+
+      const currentUser = await login(cleanEmail, password);
+
+      if (currentUser.role === 'admin') {
+        navigate('/', { replace: true });
+      } else {
+        navigate('/user-panel', { replace: true });
+      }
+    } catch (error) {
+      setFormError(error.message || 'Invalid email or password.');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    // Find registered user
-    const currentUser = users.find(
-      user =>
-        user.email?.trim().toLowerCase() === cleanEmail &&
-        user.password === password
-    );
-
-    if (!currentUser) {
-      setFormError('Invalid email or password.');
-      return;
-    }
-
-    // Check account status
-    if (currentUser.status !== 'Active') {
-      setFormError(
-        'Your account is inactive. Please contact Admin.'
-      );
-      return;
-    }
-
-    login('user', currentUser.id);
-    navigate('/user-panel', { replace: true });
   }
 
   function handleEmailChange(e) {
@@ -135,7 +119,9 @@ function Login() {
           <p className="login-error">{formError}</p>
         )}
 
-        <button type="submit">Login</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Logging in...' : 'Login'}
+        </button>
 
         <p className="register-login-link">
           Don't have an account? <Link to="/register">Register</Link>

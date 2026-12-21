@@ -11,16 +11,15 @@ import {
 } from 'lucide-react';
 
 function UserPanel() {
-  const { users, requests, auth } = useAppContext();
+  const { requests, auth } = useAppContext();
 
+  // Get logged-in user from backend authentication
+  const currentUser = auth.user;
   const userId = auth.userId;
 
-  const currentUser = users.find(
-    user => user.id === userId
-  );
-
+  // Get requests belonging to the logged-in user
   const userRequests = requests.filter(
-    request => Number(request.userId) === userId
+    request => String(request.userId) === String(userId)
   );
 
   const pending = userRequests.filter(

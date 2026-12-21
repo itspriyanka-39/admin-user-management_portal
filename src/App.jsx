@@ -157,9 +157,20 @@ function UserLayout() {
 function Layout() {
   useLocation();
 
-  const { auth, toast, clearToast } = useAppContext();
+  const { auth, loading, toast, clearToast } = useAppContext();
+
   const role = auth.role;
 
+  // Wait until JWT session restoration completes
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        <p>Loading...</p>
+      </div>
+    );
+  }
+
+  // Login and Register Routes
   if (!role) {
     return (
       <>
@@ -177,6 +188,7 @@ function Layout() {
     );
   }
 
+  // User Routes
   if (role === 'user') {
     return (
       <>
@@ -186,6 +198,7 @@ function Layout() {
     );
   }
 
+  // Admin Routes
   if (role === 'admin') {
     return (
       <>

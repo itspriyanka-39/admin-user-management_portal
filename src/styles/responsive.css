@@ -154,15 +154,17 @@
 
   /* Main content */
 
-  .main-content,
-  .main-content.sidebar-expanded,
-  .main-content.sidebar-collapsed {
-    width: calc(100% - 65px);
-    min-width: 0;
-    margin-left: 65px;
-    padding: 16px 12px;
-    overflow-x: hidden;
-  }
+.main-content,
+.main-content.sidebar-expanded,
+.main-content.sidebar-collapsed {
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  padding: 14px;
+  overflow-x: hidden;
+}
 
   .page-content {
     margin-top: 18px;
