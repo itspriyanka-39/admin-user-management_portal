@@ -30,7 +30,6 @@ function createRecordId() {
 
 function SupportCenter() {
   const {
-    users,
     requests,
     setRequests,
     auth,
@@ -40,15 +39,13 @@ function SupportCenter() {
 
   const location = useLocation();
   const navigate = useNavigate();
-const currentUser = auth.user || users.find(
-  user =>
-    String(user.id) === String(auth.userId)
-);
 
-const userId = String(
-  currentUser?._id || currentUser?.id || auth.userId || ''
-);
+  // GET LOGGED-IN USER FROM AUTH CONTEXT
+  const currentUser = auth.user;
 
+  const userId = String(
+    currentUser?._id || currentUser?.id || auth.userId || ''
+  );
 
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('Technical');
@@ -176,7 +173,7 @@ const userId = String(
 
     if (nextErrors.subject || nextErrors.description) return;
 
-    if (!currentUser) {
+    if (!currentUser || !userId) {
       notify('User details not found. Please login again.', 'error');
       return;
     }
@@ -191,7 +188,7 @@ const userId = String(
 
     const newRequest = {
       id: createRecordId(),
-      userId: currentUser.id,
+      userId: userId,
       userName: currentUser.name,
       subject: subject.trim(),
       category,

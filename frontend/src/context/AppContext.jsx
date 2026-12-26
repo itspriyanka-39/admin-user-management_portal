@@ -84,7 +84,7 @@ export function AppProvider({ children }) {
           userId: currentUser._id || currentUser.id,
           user: currentUser
         });
-      } catch (error) {
+      } catch {
         localStorage.removeItem('token');
         setAuth({
           role: null,
@@ -196,20 +196,31 @@ export function AppProvider({ children }) {
   }, []);
 
   // LOGIN USING BACKEND API
-  async function login(email, password) {
-    const data = await loginUser({ email, password });
-    const currentUser = data.user;
+  
+async function login(email, password) {
+  const data = await loginUser({ email, password });
 
-    localStorage.setItem('token', data.token);
-
-    setAuth({
-      role: currentUser.role,
-      userId: currentUser._id || currentUser.id,
-      user: currentUser
-    });
-
-    return currentUser;
+  if (!data?.token || !data?.user) {
+    throw new Error('Invalid login response from server.');
   }
+
+  const currentUser = data.user;
+
+  if (currentUser.status !== 'Active') {
+    throw new Error('Your account is inactive.');
+  }
+
+  localStorage.setItem('token', data.token);
+
+  setAuth({
+    role: currentUser.role,
+    userId: currentUser._id || currentUser.id,
+    user: currentUser
+  });
+
+  return currentUser;
+}
+
 
   // LOGOUT
   function logout() {
@@ -280,6 +291,7 @@ export function AppProvider({ children }) {
         requests,
         setRequests,
         auth,
+        setAuth,
         loading,
         login,
         logout,

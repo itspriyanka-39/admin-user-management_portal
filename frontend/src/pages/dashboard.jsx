@@ -1,4 +1,6 @@
 
+import { useEffect, useState } from 'react';
+
 import {
   Users,
   UserCheck,
@@ -12,11 +14,64 @@ import {
 import StatCard from '../components/statCard';
 import StatusBadge from '../components/StatusBadge';
 import { useAppContext } from '../hooks/useAppContext';
+import { getAllUsers } from '../services/authService';
 
 function Dashboard() {
-  const { users, requests } = useAppContext();
+  const { auth, requests } = useAppContext();
 
-  // User counts
+  const [users, setUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [userError, setUserError] = useState('');
+
+  const isAdmin = auth?.role === 'admin';
+
+  // FETCH LIVE USERS FROM MONGODB
+  useEffect(() => {
+    if (!isAdmin) return;
+
+    let isMounted = true;
+
+    const fetchDashboardUsers = async () => {
+      const token = localStorage.getItem('token');
+
+      if (!token) {
+        if (isMounted) {
+          setUserError('Please login again.');
+          setLoadingUsers(false);
+        }
+        return;
+      }
+
+      try {
+        setLoadingUsers(true);
+        setUserError('');
+
+        const data = await getAllUsers(token);
+
+        if (isMounted) {
+          setUsers(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setUserError(
+            error.message || 'Unable to fetch users.'
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingUsers(false);
+        }
+      }
+    };
+
+    fetchDashboardUsers();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAdmin]);
+
+  // USER COUNTS
   const totalUsers = users.length;
 
   const activeUsers = users.filter(
@@ -27,29 +82,41 @@ function Dashboard() {
     user => user.status === 'Inactive'
   ).length;
 
-  // Support request counts
-  const totalRequests = requests.length;
+  // SUPPORT REQUEST COUNTS
+  const supportRequests = requests || [];
 
-  const pendingRequests = requests.filter(
+  const totalRequests = supportRequests.length;
+
+  const pendingRequests = supportRequests.filter(
     request => request.status === 'Pending'
   ).length;
 
-  const inProgressRequests = requests.filter(
+  const inProgressRequests = supportRequests.filter(
     request => request.status === 'In Progress'
   ).length;
 
-  const resolvedRequests = requests.filter(
+  const resolvedRequests = supportRequests.filter(
     request => request.status === 'Resolved'
   ).length;
 
-  // Recent data
-  const recentUsers = [...users].reverse().slice(0, 4);
-  const recentRequests = [...requests].reverse().slice(0, 3);
+  // RECENT USERS
+  const recentUsers = [...users]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt || 0) -
+        new Date(a.createdAt || 0)
+    )
+    .slice(0, 4);
+
+  // RECENT SUPPORT REQUESTS
+  const recentRequests = [...supportRequests]
+    .reverse()
+    .slice(0, 3);
 
   return (
     <div className="page-content">
 
-      {/* Dashboard Heading */}
+      {/* DASHBOARD HEADING */}
       <div className="page-header">
         <div>
           <h1>Dashboard</h1>
@@ -57,12 +124,12 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* User Statistics */}
+      {/* USER STATISTICS */}
       <div className="stats-grid">
 
         <StatCard
           title="Total Users"
-          value={totalUsers}
+          value={!isAdmin ? '—' : loadingUsers ? '...' : totalUsers}
           icon={<Users />}
           color="#eee9ff"
           description="All registered users"
@@ -70,7 +137,7 @@ function Dashboard() {
 
         <StatCard
           title="Active Users"
-          value={activeUsers}
+          value={!isAdmin ? '—' : loadingUsers ? '...' : activeUsers}
           icon={<UserCheck />}
           color="#e3f8ed"
           description="Currently active users"
@@ -78,7 +145,7 @@ function Dashboard() {
 
         <StatCard
           title="Inactive Users"
-          value={inactiveUsers}
+          value={!isAdmin ? '—' : loadingUsers ? '...' : inactiveUsers}
           icon={<UserX />}
           color="#fff0e5"
           description="Currently inactive users"
@@ -94,7 +161,14 @@ function Dashboard() {
 
       </div>
 
-      {/* Support Request Overview */}
+      {/* USER API ERROR */}
+      {userError && (
+        <p className="error-message" role="alert">
+          {userError}
+        </p>
+      )}
+
+      {/* SUPPORT REQUEST OVERVIEW */}
       <h2 className="section-title">
         Support Request Overview
       </h2>
@@ -127,10 +201,10 @@ function Dashboard() {
 
       </div>
 
-      {/* Recent Users and Requests */}
+      {/* RECENT USERS AND REQUESTS */}
       <div className="dashboard-tables">
 
-        {/* Recent Users */}
+        {/* RECENT USERS */}
         <div className="dashboard-table-card">
 
           <div className="table-heading">
@@ -149,9 +223,21 @@ function Dashboard() {
             </thead>
 
             <tbody>
-              {recentUsers.length > 0 ? (
+              {!isAdmin ? (
+                <tr>
+                  <td colSpan="3">Admin access required.</td>
+                </tr>
+              ) : loadingUsers ? (
+                <tr>
+                  <td colSpan="3">Loading users...</td>
+                </tr>
+              ) : userError ? (
+                <tr>
+                  <td colSpan="3">Unable to load users.</td>
+                </tr>
+              ) : recentUsers.length > 0 ? (
                 recentUsers.map(user => (
-                  <tr key={user.id}>
+                  <tr key={user._id || user.id}>
                     <td>{user.name}</td>
                     <td>{user.email}</td>
                     <td>
@@ -169,7 +255,7 @@ function Dashboard() {
           </table>
         </div>
 
-        {/* Recent Support Requests */}
+        {/* RECENT SUPPORT REQUESTS */}
         <div className="dashboard-table-card">
 
           <div className="table-heading">
@@ -190,7 +276,7 @@ function Dashboard() {
             <tbody>
               {recentRequests.length > 0 ? (
                 recentRequests.map(request => (
-                  <tr key={request.id}>
+                  <tr key={request._id || request.id}>
                     <td>{request.subject}</td>
                     <td>{request.category}</td>
                     <td>

@@ -36,12 +36,15 @@ function Navbar({ collapsed = false, onToggle }) {
 
   const role = String(auth?.role || '').trim().toLowerCase();
 
-  // Get logged-in user directly from backend authentication
+  // Logged-in user from backend authentication
   const currentUser = auth?.user;
 
-  const displayName = role === 'admin'
-    ? currentUser?.name || 'Admin'
-    : currentUser?.name || 'User';
+  const loggedInUserId = String(
+    currentUser?._id || currentUser?.id || auth?.userId || ''
+  );
+
+  const displayName = currentUser?.name ||
+    (role === 'admin' ? 'Admin' : 'User');
 
   const displayRole = role === 'admin'
     ? 'Administrator'
@@ -67,7 +70,7 @@ function Navbar({ collapsed = false, onToggle }) {
     showMenu
   );
 
-  // Show only notifications belonging to the logged-in account.
+  // Notifications for the logged-in account
   const userNotifications = notifications.filter(notification => {
     if (notification.recipientRole !== role) {
       return false;
@@ -75,8 +78,7 @@ function Navbar({ collapsed = false, onToggle }) {
 
     if (role === 'user') {
       return (
-        String(notification.recipientUserId) ===
-        String(auth?.userId)
+        String(notification.recipientUserId || '') === loggedInUserId
       );
     }
 
@@ -88,7 +90,9 @@ function Navbar({ collapsed = false, onToggle }) {
   );
 
   function handleNotificationClick(notification) {
-    markNotificationAsRead(notification.id);
+    if (markNotificationAsRead) {
+      markNotificationAsRead(notification.id);
+    }
 
     setShowNotifications(false);
     setShowMenu(false);
@@ -106,6 +110,7 @@ function Navbar({ collapsed = false, onToggle }) {
 
   function handleLogout() {
     logout();
+
     setShowLogoutConfirm(false);
     setShowMenu(false);
     setShowNotifications(false);
@@ -121,7 +126,9 @@ function Navbar({ collapsed = false, onToggle }) {
   return (
     <>
       <header className="navbar">
+
         <div className="navbar-left">
+
           {collapsed && (
             <button
               type="button"
@@ -135,15 +142,17 @@ function Navbar({ collapsed = false, onToggle }) {
           )}
 
           <h3>Welcome back, {displayName}!</h3>
+
         </div>
 
         <div className="navbar-right">
 
-          {/* NOTIFICATION BELL */}
+          {/* NOTIFICATIONS */}
           <div
             className="notification-wrapper"
             ref={notificationRef}
           >
+
             <button
               className="notification-button"
               type="button"
@@ -168,49 +177,58 @@ function Navbar({ collapsed = false, onToggle }) {
 
             {showNotifications && (
               <div className="notification-dropdown">
+
                 <div className="notification-header">
                   <h4>Notifications</h4>
-                  <span>
-                    {unreadNotifications.length} Unread
-                  </span>
+                  <span>{unreadNotifications.length} Unread</span>
                 </div>
 
                 <div className="notification-list">
+
                   {unreadNotifications.length === 0 ? (
+
                     <div className="no-notifications">
                       <Bell size={25} />
                       <p>No new notifications</p>
                     </div>
+
                   ) : (
-                    unreadNotifications.slice(0, 10).map(
-                      notification => (
-                        <button
-                          type="button"
-                          className="notification-item unread"
-                          key={notification.id}
-                          onClick={() =>
-                            handleNotificationClick(notification)
-                          }
-                        >
-                          <div className="notification-icon">
-                            <Ticket size={18} />
-                          </div>
 
-                          <div className="notification-info">
-                            <strong>
-                              {notification.title || 'Support Request'}
-                            </strong>
+                    unreadNotifications.slice(0, 10).map(notification => (
 
-                            <p>{notification.message}</p>
+                      <button
+                        type="button"
+                        className="notification-item unread"
+                        key={notification.id}
+                        onClick={() =>
+                          handleNotificationClick(notification)
+                        }
+                      >
 
-                            <span>New notification</span>
-                          </div>
+                        <div className="notification-icon">
+                          <Ticket size={18} />
+                        </div>
 
-                          <span className="unread-indicator" />
-                        </button>
-                      )
-                    )
+                        <div className="notification-info">
+
+                          <strong>
+                            {notification.title || 'Support Request'}
+                          </strong>
+
+                          <p>{notification.message}</p>
+
+                          <span>New notification</span>
+
+                        </div>
+
+                        <span className="unread-indicator" />
+
+                      </button>
+
+                    ))
+
                   )}
+
                 </div>
 
                 {unreadNotifications.length > 10 && (
@@ -218,8 +236,10 @@ function Navbar({ collapsed = false, onToggle }) {
                     +{unreadNotifications.length - 10} more notifications
                   </div>
                 )}
+
               </div>
             )}
+
           </div>
 
           {/* PROFILE MENU */}
@@ -227,6 +247,7 @@ function Navbar({ collapsed = false, onToggle }) {
             className="navbar-profile-wrapper"
             ref={profileRef}
           >
+
             <button
               type="button"
               className="admin-profile profile-menu-trigger"
@@ -237,6 +258,7 @@ function Navbar({ collapsed = false, onToggle }) {
               aria-expanded={showMenu}
               aria-haspopup="true"
             >
+
               <div className="admin-avatar">
                 <UserCircle size={25} />
               </div>
@@ -250,10 +272,12 @@ function Navbar({ collapsed = false, onToggle }) {
                 size={16}
                 className={`profile-chevron ${showMenu ? 'open' : ''}`}
               />
+
             </button>
 
             {showMenu && (
               <div className="profile-dropdown">
+
                 <div className="dropdown-user-info">
                   <strong>{displayName}</strong>
                   <span>{displayRole}</span>
@@ -283,12 +307,17 @@ function Navbar({ collapsed = false, onToggle }) {
                   <LogOut size={17} />
                   <span>Logout</span>
                 </button>
+
               </div>
             )}
+
           </div>
+
         </div>
+
       </header>
 
+      {/* LOGOUT CONFIRMATION */}
       <ConfirmModal
         open={showLogoutConfirm}
         title="Logout?"
@@ -298,6 +327,7 @@ function Navbar({ collapsed = false, onToggle }) {
         onConfirm={handleLogout}
         danger
       />
+
     </>
   );
 }

@@ -1,7 +1,6 @@
 
 import jwt from "jsonwebtoken";
-import User from "../Models/User.js";
-
+import User from "../models/User.js";
 const authMiddleware = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
